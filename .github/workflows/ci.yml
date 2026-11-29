@@ -55,24 +55,24 @@ jobs:
           ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated;
           SQL
 
-      - name: Migrations em banco vazio (procedimento oficial, ver sistema/README.md)
-        run: |
-          if ! npx prisma migrate deploy; then
-            echo "Falha esperada na 002 (já contida na 001) — aplicando o procedimento documentado"
-            npx prisma migrate resolve --applied 002_p36_materialization
-            npx prisma migrate deploy
-          fi
-          npx prisma migrate status
+      - name: Migrations em banco vazio (mecanismo oficial; 002 só com evidência)
+        run: bash scripts/ci/migrate-deploy.sh
 
-      - name: Schema do banco igual ao schema.prisma
-        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - name: Compatibilidade — schema anterior (main) migra para o atual sem perda
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          git diff --name-status "origin/${{ github.base_ref }}" -- prisma/migrations | tee /tmp/mig.txt
+          if grep -E '^(M|D|R)' /tmp/mig.txt; then
+            echo "::error::Migration já existente foi alterada, apagada ou renomeada. Crie uma nova."; exit 1
+          fi
 
       - name: Trava de RLS e Data API
         run: psql -h localhost -U postgres -d ponte_ci -v ON_ERROR_STOP=1 -f scripts/verificar-rls-ci.sql
 
       - run: npm run typecheck
       - run: npm test
-      - name: Lint (informativo até a limpeza dos 112 erros pré-existentes)
-        run: npm run lint
-        continue-on-error: true
+      - name: Lint — nenhum erro novo (passivo antigo congelado em scripts/ci/lint-baseline.txt)
+        run: bash scripts/ci/lint-sem-erros-novos.sh
+
       - run: npm run build
