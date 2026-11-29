@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { validarAcessoConversa } from '@/lib/acesso-conversa'
+import { requireUserApi } from '@/lib/authorize'
 import { ipDoCliente } from '@/lib/ip-cliente'
 import { prismaSeguro } from '@/lib/prisma-tenant-safe'
 import { handleApiError } from '@/lib/api-error'
@@ -27,6 +29,9 @@ export async function POST(request: NextRequest) {
     if (!token) {
       return NextResponse.json({ error: 'Conversa não iniciada' }, { status: 400 })
     }
+
+    // P107-A — conversa vinculada só pela própria empresa, logada
+    await validarAcessoConversa(token, await requireUserApi().catch(() => null))
 
     const body = await request.json()
     const parsed = schema.safeParse(body)

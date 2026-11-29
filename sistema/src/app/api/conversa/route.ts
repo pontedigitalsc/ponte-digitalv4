@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { validarAcessoConversa } from '@/lib/acesso-conversa'
 import { ipDoCliente } from '@/lib/ip-cliente'
 import { criarConversa, carregarConversa, responder, obterEstado } from '@/engine/conversation-engine'
 import { BLOCOS_ORDEM } from '@/engine/tipos'
@@ -46,17 +47,6 @@ async function fluxoParaNovaConversa(usuario: Awaited<ReturnType<typeof requireU
 
 // Valida que o usuário autenticado tem acesso à conversa
 // (se a conversa já estiver vinculada a uma empresa)
-async function validarAcessoConversa(token: string, usuario: Awaited<ReturnType<typeof requireUserApi>> | null): Promise<void> {
-  if (!usuario) return
-  const { prismaSeguro } = await import('@/lib/prisma-tenant-safe')
-  const conversa = await prismaSeguro.conversa.findFirst({
-    where: { token },
-    select: { empresaId: true },
-  })
-  if (conversa?.empresaId && conversa.empresaId !== usuario.empresaId) {
-    throw new AuthenticationError('Acesso negado a esta conversa')
-  }
-}
 
 // GET /api/conversa — retorna estado atual da conversa (requer conv_token)
 export async function GET(request: NextRequest) {

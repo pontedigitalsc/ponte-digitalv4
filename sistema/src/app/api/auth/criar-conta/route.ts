@@ -154,7 +154,7 @@ export async function POST(request: NextRequest) {
 
     // Vincula a conversa anônima à empresa recém-criada
     await prisma.conversa.updateMany({
-      where: { token, concluida: false },
+      where: { token, concluida: false, empresaId: null }, // P107-A: nunca toma conversa de outra empresa
       data: { empresaId: empresa.id },
     })
 

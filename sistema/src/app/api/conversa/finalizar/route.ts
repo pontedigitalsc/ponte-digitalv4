@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { validarAcessoConversa } from '@/lib/acesso-conversa'
 import { ipDoCliente } from '@/lib/ip-cliente'
 import { obterRespostas, vincularConversa } from '@/engine/conversation-engine'
 import { interpretarRespostas } from '@/engine/identity-engine'
@@ -17,18 +18,6 @@ import { requireUserApi } from '@/lib/authorize'
 import { AuthenticationError } from '@/lib/app-errors'
 import { BusinessRuleError } from '@/lib/app-errors'
 
-async function validarAcessoConversa(token: string, usuario: Awaited<ReturnType<typeof requireUserApi>> | null): Promise<void> {
-  if (!usuario) return
-  const conversa = await prismaSeguro.conversa.findFirst({
-    where: { token, deletedAt: null },
-    select: { empresaId: true, concluida: true },
-  })
-  if (!conversa) throw new AuthenticationError('Conversa não encontrada')
-  if (conversa.concluida) throw new BusinessRuleError('Conversa já finalizada')
-  if (conversa.empresaId && conversa.empresaId !== usuario.empresaId) {
-    throw new AuthenticationError('Acesso negado a esta conversa')
-  }
-}
 
 // POST /api/conversa/finalizar — gera interpretações e marca conversa como concluída
 export async function POST(request: NextRequest) {
