@@ -3,19 +3,35 @@ import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { redirect } from 'next/navigation'
 import type { Usuario } from '@/types'
 
-export async function getSession() {
-  const supabase = await createSupabaseServerClient()
-  const { data: { session }, error } = await supabase.auth.getSession()
-  if (error || !session) return null
-  return session
+/**
+ * Identidade verificada no servidor (P105 / C1).
+ *
+ * NUNCA usar `supabase.auth.getSession()` para decidir quem é o usuário no
+ * servidor: ele apenas lê o cookie, sem verificar a assinatura do JWT — um
+ * cookie forjado era aceito como sessão válida. `getClaims()` verifica o JWT
+ * (localmente com chaves assimétricas, ou consultando o Auth server via
+ * `getUser()` com chaves simétricas). Qualquer falha de verificação = sem
+ * identidade.
+ *
+ * Retorna apenas o `sub` (id do usuário no Supabase) já verificado.
+ */
+export async function getVerifiedSupabaseUserId(): Promise<string | null> {
+  try {
+    const supabase = await createSupabaseServerClient()
+    const { data, error } = await supabase.auth.getClaims()
+    if (error || !data?.claims?.sub) return null
+    return data.claims.sub
+  } catch {
+    return null
+  }
 }
 
 export async function getCurrentUser(): Promise<Usuario | null> {
-  const session = await getSession()
-  if (!session?.user) return null
+  const supabaseId = await getVerifiedSupabaseUserId()
+  if (!supabaseId) return null
 
   const usuario = await prisma.usuario.findUnique({
-    where: { supabaseId: session.user.id },
+    where: { supabaseId },
   })
 
   return usuario as Usuario | null

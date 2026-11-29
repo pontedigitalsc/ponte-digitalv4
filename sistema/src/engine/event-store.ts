@@ -98,11 +98,14 @@ export async function salvarDeadLetter(params: SalvarDeadLetterParams): Promise<
 }
 
 export async function atualizarStatusEvento(
+  tenantId: string,
   eventId: string,
   status: 'PROCESSADO' | 'FALHA'
 ): Promise<void> {
-  await prisma.event.update({
-    where: { id: eventId },
+  // P105 / C2 — sempre filtrar pela empresa dona do evento (o guard de
+  // isolamento rejeita updates sem tenantId). updateMany permite id + tenantId.
+  await prisma.event.updateMany({
+    where: { id: eventId, tenantId },
     data: {
       status,
       processadoEm: status === 'PROCESSADO' ? new Date() : undefined,

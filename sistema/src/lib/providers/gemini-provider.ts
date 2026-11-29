@@ -1,22 +1,37 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import type { AIProvider, AIStream, ChatMessage, StreamChunk } from '@/lib/ai-provider'
 
-class GeminiStream implements AIStream {
-  private stream: AsyncGenerator<any>
-  private previousText = ''
+/**
+ * P105 / C3 — no SDK @google/generative-ai, cada chunk de `generateContentStream`
+ * traz SOMENTE o texto novo (o SDK não acumula; ver `processStream`). A versão
+ * anterior tratava cada chunk como texto acumulado e fazia
+ * `chunk.slice(textoAnterior.length)`, descartando o começo de cada pedaço:
+ * "Olá! Analisei sua empresa e percebi..." chegava como "Olá! Analisei sua nto".
+ *
+ * Agora: cada chunk é repassado inteiro, na ordem. Um chunk sem texto
+ * (ex.: bloqueado por segurança — `text()` lança) não derruba o stream.
+ */
+/** Formato mínimo do chunk do SDK que usamos: `text()` pode lançar (chunk bloqueado). */
+interface ChunkGemini {
+  text?: () => string
+}
 
-  constructor(stream: AsyncGenerator<any>) {
+export class GeminiStream implements AIStream {
+  private stream: AsyncIterable<ChunkGemini>
+
+  constructor(stream: AsyncIterable<ChunkGemini>) {
     this.stream = stream
   }
 
   async *[Symbol.asyncIterator](): AsyncIterator<StreamChunk> {
     for await (const chunk of this.stream) {
-      const fullText = chunk.text()
-      const delta = fullText.slice(this.previousText.length)
-      this.previousText = fullText
-      if (delta) {
-        yield { type: 'text', text: delta }
+      let texto = ''
+      try {
+        texto = chunk?.text?.() ?? ''
+      } catch {
+        texto = '' // chunk sem candidato/texto — segue para o próximo
       }
+      if (texto) yield { type: 'text', text: texto }
     }
   }
 }

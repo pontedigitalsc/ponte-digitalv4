@@ -1,4 +1,6 @@
 import type { BlocoConversa } from './tipos'
+import { FLUXOS } from './fluxos/primeira-conversa'
+import { indexarRotulos, rotularResposta } from './rotulos-respostas'
 
 // P70 — A Ponte conversa. Cada devolutiva de bloco cita as palavras reais do
 // empresário ("Percebi isso porque você comentou que...") — nunca um texto
@@ -150,6 +152,16 @@ function r(respostas: Respostas, id: string): string | null {
   return respostas[id]?.trim() || null
 }
 
+// P105 / UX1 — devolutivas citam a resposta do empresário pelo RÓTULO da opção
+// escolhida ("Depende muito de mim para funcionar"), nunca pelo código interno
+// ("depende_de_mim"). Respostas digitadas livremente continuam como vieram.
+const INDICE_ROTULOS = indexarRotulos(Object.values(FLUXOS).flatMap((f) => f.etapas))
+
+function rh(respostas: Respostas, id: string): string | null {
+  const v = r(respostas, id)
+  return v ? rotularResposta(INDICE_ROTULOS, id, v) : null
+}
+
 function normalizar(v: string): string {
   return v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
@@ -172,31 +184,31 @@ const REGRAS_PERCEPCAO: RegraPercepcao[] = [
     perguntaId: 'empresa.crescer',
     condicao: (respostas) => contemAlguma(respostas, 'empresa.crescer', ['cliente', 'venda', 'vender', 'faturamento', 'mercado', 'vender mais']),
     mensagem: (respostas) =>
-      `Posso compartilhar algo que estou percebendo? Você me contou que o que segura a empresa é "${r(respostas, 'empresa.crescer')}". Isso normalmente acontece não por falta de clientes, mas pela complexidade de organizar o que já existe. Posso estar enganada — mas é essa a leitura que quero observar com você.`,
+      `Posso compartilhar algo que estou percebendo? Você me contou que o que segura a empresa é "${rh(respostas, 'empresa.crescer')}". Isso normalmente acontece não por falta de clientes, mas pela complexidade de organizar o que já existe. Posso estar enganada — mas é essa a leitura que quero observar com você.`,
   },
   {
     perguntaId: 'empresa.dependencia',
     condicao: (respostas) => contemAlguma(respostas, 'empresa.dependencia', ['para', 'trava', 'ninguém', 'ninguem', 'nada', 'fecha', 'quebra']),
     mensagem: (respostas) =>
-      `Existe um padrão que estou percebendo: você me disse que, se ficasse 30 dias fora, "${r(respostas, 'empresa.dependencia')}". Quando o conhecimento está só na cabeça do fundador, a empresa cresce até o tamanho dele. Posso estar enganada, mas é isso que vamos observar.`,
+      `Existe um padrão que estou percebendo: você me disse que, se ficasse 30 dias fora, "${rh(respostas, 'empresa.dependencia')}". Quando o conhecimento está só na cabeça do fundador, a empresa cresce até o tamanho dele. Posso estar enganada, mas é isso que vamos observar.`,
   },
   {
     perguntaId: 'rotina.cabeca',
     condicao: (respostas) => !!r(respostas, 'rotina.energia') && !!r(respostas, 'rotina.cabeca'),
     mensagem: (respostas) =>
-      `Isso normalmente acontece quando o que consome sua energia é também o que mais ocupa sua cabeça. Você me contou que sua energia vai para "${r(respostas, 'rotina.energia')}" e que sua cabeça está em "${r(respostas, 'rotina.cabeca')}". Não por acaso.`,
+      `Isso normalmente acontece quando o que consome sua energia é também o que mais ocupa sua cabeça. Você me contou que sua energia vai para "${rh(respostas, 'rotina.energia')}" e que sua cabeça está em "${rh(respostas, 'rotina.cabeca')}". Não por acaso.`,
   },
   {
     perguntaId: 'financeiro.caixa',
     condicao: (respostas) => contemAlguma(respostas, 'financeiro.caixa', ['falta', 'faltar', 'buraco', 'apertado', 'vai faltar']),
     mensagem: (respostas) =>
-      `Posso estar enganada, mas quando você olha o caixa e vê primeiro "${r(respostas, 'financeiro.caixa')}", as decisões financeiras tendem a virar aposta. Quero prestar atenção em como isso se repete.`,
+      `Posso estar enganada, mas quando você olha o caixa e vê primeiro "${rh(respostas, 'financeiro.caixa')}", as decisões financeiras tendem a virar aposta. Quero prestar atenção em como isso se repete.`,
   },
   {
     perguntaId: 'empresa.clientes',
     condicao: (respostas) => !!r(respostas, 'empresa.clientes'),
     mensagem: (respostas) =>
-      `Percebi algo: você sabe exatamente o que faz clientes voltarem — "${r(respostas, 'empresa.clientes')}". Esse conhecimento é vivido, não registrado. A diferença entre crescer e girar no lugar está em transformá-lo em previsibilidade.`,
+      `Percebi algo: você sabe exatamente o que faz clientes voltarem — "${rh(respostas, 'empresa.clientes')}". Esse conhecimento é vivido, não registrado. A diferença entre crescer e girar no lugar está em transformá-lo em previsibilidade.`,
   },
 ]
 
@@ -228,25 +240,25 @@ const REGRAS_CONTRAPERGUNTA: RegraContrapergunta[] = [
     perguntaId: 'empresa.dependencia',
     palavras: ['pararia', 'sofreria', 'estancaria', 'depende', 'tudo'],
     mensagem: (respostas) =>
-      `Quando você diz que a empresa "${r(respostas, 'empresa.dependencia')}"... estou me perguntando: você fala das decisões, ou da operação do dia a dia? Essa distinção muda como eu leio tudo o mais que você me contar.`,
+      `Quando você diz que a empresa "${rh(respostas, 'empresa.dependencia')}"... estou me perguntando: você fala das decisões, ou da operação do dia a dia? Essa distinção muda como eu leio tudo o mais que você me contar.`,
   },
   {
     perguntaId: 'empresa.momento',
     palavras: ['depende', 'dependo', 'eu mesmo', 'gargalo'],
     mensagem: (respostas) =>
-      `Você disse que a empresa "${r(respostas, 'empresa.momento')}". Quando você pensa nisso, o que pesa mais: a falta de estrutura, ou a falta de tempo sua? Quero entender qual dos dois é a raiz.`,
+      `Você disse que a empresa "${rh(respostas, 'empresa.momento')}". Quando você pensa nisso, o que pesa mais: a falta de estrutura, ou a falta de tempo sua? Quero entender qual dos dois é a raiz.`,
   },
   {
     perguntaId: 'financeiro.previsao',
     palavras: ['nao', 'chute', 'parcial', 'mais ou menos'],
     mensagem: (respostas) =>
-      `Quando você diz que a previsão é "${r(respostas, 'financeiro.previsao')}"... isso é por falta de número, ou por escolha de não olhar com regularidade? Uma coisa é não ter o dado; outra é não ter o hábito.`,
+      `Quando você diz que a previsão é "${rh(respostas, 'financeiro.previsao')}"... isso é por falta de número, ou por escolha de não olhar com regularidade? Uma coisa é não ter o dado; outra é não ter o hábito.`,
   },
   {
     perguntaId: 'empresa.crescer',
     palavras: ['cliente', 'venda', 'vender'],
     mensagem: (respostas) =>
-      `Você apontou "${r(respostas, 'empresa.crescer')}" como o que segura a empresa. Deixa eu te perguntar: o que mais falta para isso destravar — plano, tempo, ou alguém para executar?`,
+      `Você apontou "${rh(respostas, 'empresa.crescer')}" como o que segura a empresa. Deixa eu te perguntar: o que mais falta para isso destravar — plano, tempo, ou alguém para executar?`,
   },
 ]
 
@@ -303,19 +315,19 @@ const REGRAS_CONEXAO: RegraConexao[] = [
     perguntaId: 'rotina.cabeca',
     condicao: (respostas) => !!r(respostas, 'rotina.energia') && !!r(respostas, 'rotina.cabeca'),
     mensagem: (respostas) =>
-      `Você me disse que sua energia vai para "${r(respostas, 'rotina.energia')}" e que sua cabeça está em "${r(respostas, 'rotina.cabeca')}". Não por acaso — costuma ser a mesma coisa consumindo os dois.`,
+      `Você me disse que sua energia vai para "${rh(respostas, 'rotina.energia')}" e que sua cabeça está em "${rh(respostas, 'rotina.cabeca')}". Não por acaso — costuma ser a mesma coisa consumindo os dois.`,
   },
   {
     perguntaId: 'empresa.dependencia',
     condicao: (respostas) => !!r(respostas, 'empresa.crescer') && contemAlguma(respostas, 'empresa.dependencia', ['pararia', 'sofreria', 'estancaria']),
     mensagem: (respostas) =>
-      `Você quer crescer — e disse que o que segura é "${r(respostas, 'empresa.crescer')}". Agora conta que, se ficasse 30 dias fora, "${r(respostas, 'empresa.dependencia')}". Talvez as duas coisas estejam ligadas: a empresa só cresce até o tamanho de quem está nela.`,
+      `Você quer crescer — e disse que o que segura é "${rh(respostas, 'empresa.crescer')}". Agora conta que, se ficasse 30 dias fora, "${rh(respostas, 'empresa.dependencia')}". Talvez as duas coisas estejam ligadas: a empresa só cresce até o tamanho de quem está nela.`,
   },
   {
     perguntaId: 'financeiro.caixa',
     condicao: (respostas) => !!r(respostas, 'financeiro.previsao') && contemAlguma(respostas, 'financeiro.previsao', ['nao', 'chute', 'parcial']),
     mensagem: (respostas) =>
-      `Você me disse que não tem uma previsão segura do próximo mês — e que, ao olhar o caixa, vê primeiro "${r(respostas, 'financeiro.caixa')}". Essas duas coisas combinadas costumam transformar decisão em aposta.`,
+      `Você me disse que não tem uma previsão segura do próximo mês — e que, ao olhar o caixa, vê primeiro "${rh(respostas, 'financeiro.caixa')}". Essas duas coisas combinadas costumam transformar decisão em aposta.`,
   },
 ]
 
@@ -379,7 +391,11 @@ export function contradicaoDurante(perguntaAtual: string, respostas: Respostas):
     if (!valorAtual || !valorOutra) continue
     if (contemAlguma({ [regra.perguntaAtual]: valorAtual }, regra.perguntaAtual, regra.palavrasAtual) &&
         contemAlguma({ [regra.outraPergunta]: valorOutra }, regra.outraPergunta, regra.palavrasOutra)) {
-      return regra.mensagem(valorAtual, valorOutra)
+      // casamento por palavra usa o valor bruto; a frase mostra o rótulo humano
+      return regra.mensagem(
+        rotularResposta(INDICE_ROTULOS, regra.perguntaAtual, valorAtual),
+        rotularResposta(INDICE_ROTULOS, regra.outraPergunta, valorOutra),
+      )
     }
   }
   return null
@@ -517,9 +533,9 @@ function surpresaMarcante(perguntaId: string, resposta: string): string | null {
 export function devolutivaDeBloco(bloco: BlocoConversa, respostas: Respostas): string {
   switch (bloco) {
     case 'atual': {
-      const momento = r(respostas, 'empresa.momento')
-      const crescer = r(respostas, 'empresa.crescer')
-      const clientes = r(respostas, 'empresa.clientes')
+      const momento = rh(respostas, 'empresa.momento')
+      const crescer = rh(respostas, 'empresa.crescer')
+      const clientes = rh(respostas, 'empresa.clientes')
       const partes: string[] = []
       if (momento) partes.push(`você lê o momento da empresa como "${momento}"`)
       if (crescer) partes.push(`e que o que segura o crescimento é "${crescer}"`)
@@ -530,10 +546,10 @@ export function devolutivaDeBloco(bloco: BlocoConversa, respostas: Respostas): s
       return `${base}\n\nQuando começamos, eu só tinha uma frase sobre você. Agora já vejo que o travamento não está onde a maioria olha: não é falta de clientes — quase sempre é a complexidade. E me deixou uma pergunta que vai guiar o resto: se esse travamento é a complexidade, o que você mais teme abrir primeiro?`
     }
     case 'peso': {
-      const energia = r(respostas, 'rotina.energia')
-      const cabeca = r(respostas, 'rotina.cabeca')
-      const previsao = r(respostas, 'financeiro.previsao')
-      const dependencia = r(respostas, 'empresa.dependencia')
+      const energia = rh(respostas, 'rotina.energia')
+      const cabeca = rh(respostas, 'rotina.cabeca')
+      const previsao = rh(respostas, 'financeiro.previsao')
+      const dependencia = rh(respostas, 'empresa.dependencia')
       const partes: string[] = []
       if (energia) partes.push(`o que mais consumiu sua energia foi "${energia}"`)
       if (cabeca) partes.push(`o que mais ocupa sua cabeça é "${cabeca}"`)
@@ -545,9 +561,9 @@ export function devolutivaDeBloco(bloco: BlocoConversa, respostas: Respostas): s
       return `${base}\n\nNo início eu não sabia por que você parecia cansado com a empresa crescendo. Agora está ficando claro: o que consome sua energia também ocupa sua cabeça — e como esse conhecimento está só com você, a empresa cresce até o tamanho dele. Não por acaso. Fica uma pergunta para o que vem: se esse peso deixasse de ser só seu, o que você faria primeiro com o tempo sobrando?`
     }
     case 'evolucao': {
-      const decisao = r(respostas, 'empresa.decisao')
-      const caixa = r(respostas, 'financeiro.caixa')
-      const tranquilo = r(respostas, 'rotina.tranquilo')
+      const decisao = rh(respostas, 'empresa.decisao')
+      const caixa = rh(respostas, 'financeiro.caixa')
+      const tranquilo = rh(respostas, 'rotina.tranquilo')
       const partes: string[] = []
       if (decisao) partes.push(`você descobre se pode investir "${decisao}"`)
       if (caixa) partes.push(`ao olhar o caixa, vê primeiro "${caixa}"`)
@@ -555,12 +571,12 @@ export function devolutivaDeBloco(bloco: BlocoConversa, respostas: Respostas): s
       const base = partes.length > 0
         ? `Percebi que ${partes.join('; ')}.`
         : 'Percebi o padrão das decisões da empresa.'
-      return `${base}\n\nNo começo eu só via decisões isoladas. Agora vejo um padrão: quando decidir depende do momento, tem decisão vira aposta — e sem previsão, a evolução trava. Deixo você com uma pergunta que vale o resto da tarde: se tivesse um número confiável na mão, qual decisão você tomaria hoje sem medo?`
+      return `${base}\n\nNo começo eu só via decisões isoladas. Agora vejo um padrão: quando decidir depende do momento, a decisão vira aposta — e sem previsão, a evolução trava. Deixo você com uma pergunta que vale o resto da tarde: se tivesse um número confiável na mão, qual decisão você tomaria hoje sem medo?`
     }
     case 'atencao': {
-      const visao = r(respostas, 'visao.funcionando')
-      const proximo = r(respostas, 'frente.proximo')
-      const multiplicar = r(respostas, 'empresa.multiplicar')
+      const visao = rh(respostas, 'visao.funcionando')
+      const proximo = rh(respostas, 'frente.proximo')
+      const multiplicar = rh(respostas, 'empresa.multiplicar')
       const partes: string[] = []
       if (visao) partes.push(`se a empresa funcionasse como você gostaria, "${visao}"`)
       if (proximo) partes.push(`o objetivo dos próximos 6 meses é "${proximo}"`)
@@ -568,7 +584,7 @@ export function devolutivaDeBloco(bloco: BlocoConversa, respostas: Respostas): s
       const base = partes.length > 0
         ? `Entendi a direção: ${partes.join('; ')}.`
         : 'Entendi a direção que você quer dar para a empresa.'
-      return `${base}\n\nQuando você começou, falou de problemas; agora você me mostrou a direção. Esse deslocamento — de onde você está para onde quer chegar "${proximo ? '' : 'em 6 meses'}" — é o mapa do caminho que falta. Antes de eu organizar tudo, fica uma pergunta: o que, se fosse resolvido, destravaria a distância até ${proximo ? `"${proximo}"` : 'essa direção'} primeiro?`
+      return `${base}\n\nQuando você começou, falou de problemas; agora você me mostrou a direção. Esse deslocamento — de onde você está para onde quer chegar${proximo ? '' : ' em 6 meses'} — é o mapa do caminho que falta. Antes de eu organizar tudo, fica uma pergunta: o que, se fosse resolvido, destravaria a distância até ${proximo ? `"${proximo}"` : 'essa direção'} primeiro?`
     }
     default:
       return obterReacao('')

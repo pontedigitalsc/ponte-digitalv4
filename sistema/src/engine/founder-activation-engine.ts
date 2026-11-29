@@ -18,16 +18,15 @@ export async function registrarEventoAtivacao(
   tipo: TipoEventoAtivacao,
   dados?: Record<string, unknown>
 ) {
-  try {
-    return await prisma.eventoAtivacao.create({
-      data: { empresaId, tipo, dados: dados ?? undefined },
-    })
-  } catch (err) {
-    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-      return null
-    }
-    throw err
-  }
+  // P105 — evento de ativação é único por (empresaId, tipo). `skipDuplicates`
+  // ignora a repetição no próprio banco (ON CONFLICT DO NOTHING), sem gerar o
+  // "prisma:error Unique constraint failed" que poluía o log a cada página aberta.
+  // Nenhum chamador usa o retorno; mantido `{ criado }` para leitura explícita.
+  const { count } = await prisma.eventoAtivacao.createMany({
+    data: [{ empresaId, tipo, dados: (dados ?? undefined) as Prisma.InputJsonValue | undefined }],
+    skipDuplicates: true,
+  })
+  return { criado: count > 0 }
 }
 
 // ─── Cálculo determinístico do nível ────────────────────────────────────

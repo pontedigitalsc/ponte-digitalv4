@@ -9,6 +9,7 @@ import { registerSchema } from '@/lib/validations'
 import { handleApiError } from '@/lib/api-error'
 import { createLogger } from '@/lib/logger'
 import { assertRateLimit } from '@/lib/rate-limit'
+import { resolverPlanoInicial } from '@/lib/plano-inicial'
 
 const log = createLogger('api', 'criar-conta')
 
@@ -17,14 +18,22 @@ const log = createLogger('api', 'criar-conta')
 // entre cadastros simultâneos); em caso de colisão de índice único, tenta de novo.
 const MAX_TENTATIVAS_NUMERO = 3
 
-async function alocarNumeroApoiador(empresaData: { nome: string; slug: string }) {
+// P105 — empresa e usuário nascem na MESMA transação: ou os dois existem, ou
+// nenhum. Antes, uma falha entre um e outro deixava empresa sem dono.
+async function alocarNumeroApoiador(
+  empresaData: { nome: string; slug: string; plano: ReturnType<typeof resolverPlanoInicial> },
+  usuarioData: { supabaseId: string; nome: string; email: string },
+) {
   for (let tentativa = 0; tentativa < MAX_TENTATIVAS_NUMERO; tentativa++) {
     try {
       return await prisma.$transaction(async (tx) => {
         const { _max } = await tx.empresa.aggregate({ _max: { numeroApoiador: true } })
         const proximo = (_max.numeroApoiador ?? 0) + 1
         const empresa = await tx.empresa.create({ data: { ...empresaData, numeroApoiador: proximo } })
-        return { empresa, numero: proximo }
+        const usuario = await tx.usuario.create({
+          data: { ...usuarioData, empresaId: empresa.id, role: 'ADMIN' },
+        })
+        return { empresa, usuario, numero: proximo }
       })
     } catch (err) {
       const isUniqueViolation = err && typeof err === 'object' && 'code' in err && (err as { code?: string }).code === 'P2002'
@@ -82,30 +91,37 @@ export async function POST(request: NextRequest) {
 
     const supabaseId = authData.user.id
 
-    // 2. Cria empresa com o número de pertencimento (P57B)
+    // 2–3. Empresa + usuário (transação única) com o número de pertencimento (P57B).
+    // Se o banco falhar aqui, o usuário recém-criado no Supabase Auth é desfeito —
+    // senão o e-mail ficaria "preso" (existe no Auth, sem empresa) e a pessoa não
+    // conseguiria se cadastrar de novo.
     const slug = nomeEmpresa
       .toLowerCase()
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '') + '-' + Date.now().toString(36)
 
-    const { empresa, numero: numeroApoiador } = await alocarNumeroApoiador({ nome: nomeEmpresa, slug })
+    const plano = resolverPlanoInicial(process.env.PLANO_INICIAL_NOVAS_CONTAS)
+
+    let criado: Awaited<ReturnType<typeof alocarNumeroApoiador>>
+    try {
+      criado = await alocarNumeroApoiador({ nome: nomeEmpresa, slug, plano }, { supabaseId, nome, email })
+    } catch (err) {
+      try {
+        const { error: delError } = await getSupabaseAdmin().auth.admin.deleteUser(supabaseId)
+        if (delError) throw delError
+      } catch {
+        log.error('Cadastro parcial: usuário do Auth não pôde ser desfeito', { details: { supabaseId } })
+      }
+      throw err
+    }
+    const { empresa, usuario, numero: numeroApoiador } = criado
+    log.info('Conta criada', { details: { empresaId: empresa.id, plano } })
 
     // Vincula a conversa anônima à empresa recém-criada
     await prisma.conversa.updateMany({
       where: { token, concluida: false },
       data: { empresaId: empresa.id },
-    })
-
-    // 3. Cria usuário no banco
-    const usuario = await prisma.usuario.create({
-      data: {
-        empresaId: empresa.id,
-        supabaseId,
-        nome,
-        email,
-        role: 'ADMIN',
-      },
     })
 
     // 4. Delega o restante do processamento cognitivo ao Orchestrator

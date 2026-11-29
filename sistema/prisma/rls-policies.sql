@@ -1,3 +1,10 @@
+-- ⚠️ P105 (29/11/2026): ESTE ARQUIVO NÃO FUNCIONA E NÃO DEVE SER EXECUTADO.
+-- Referencia colunas `empresa_id`/`supabase_id`, mas as reais são "empresaId"/
+-- "supabaseId" — a execução falha na função get_empresa_id(). Cobre só 31 das
+-- 62 tabelas. Substituído pela migration 013_p105_rls_bloqueio_api_publica
+-- (RLS em todas as tabelas + bloqueio das roles da Data API). Mantido apenas
+-- como histórico.
+
 -- ═══════════════════════════════════════════════════════════════════════════════
 -- ROW LEVEL SECURITY (RLS) — Ponte Digital
 -- Execute this in Supabase SQL Editor after running migrations

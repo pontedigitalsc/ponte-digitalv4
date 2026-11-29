@@ -21,7 +21,16 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  const { data: { session } } = await supabase.auth.getSession()
+  // P105 / C1 — identidade verificada (assinatura do JWT), nunca getSession():
+  // getSession() só lê o cookie e aceitava cookies forjados. getClaims() também
+  // renova a sessão expirada (via cookies setAll acima) antes de verificar.
+  let session = false
+  try {
+    const { data, error } = await supabase.auth.getClaims()
+    session = !error && !!data?.claims?.sub
+  } catch {
+    session = false
+  }
 
   const isPublicRoute = request.nextUrl.pathname.startsWith('/login') ||
                         request.nextUrl.pathname.startsWith('/register') ||
