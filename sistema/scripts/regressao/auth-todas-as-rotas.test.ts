@@ -31,6 +31,7 @@ const ROTAS_PUBLICAS: Record<string, string> = {
   'POST /conversa': 'diagnóstico anônimo (identidade opcional)',
   'POST /conversa/clareza': 'diagnóstico anônimo',
   'POST /conversa/retorno': 'diagnóstico anônimo',
+  'POST /conversa/finalizar': 'encerramento do diagnóstico anônimo (identidade opcional)',
   'GET /health': 'monitoramento',
   'GET /sessao/iniciar': 'início de sessão anônima',
   'POST /founder/solicitar': 'solicitação pública do programa Founder',
