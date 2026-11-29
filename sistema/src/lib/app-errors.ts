@@ -98,3 +98,10 @@ export class InternalApplicationError extends BaseAppError {
     super(message, 500, 'INTERNAL_ERROR', { ...options, retryable: true })
   }
 }
+
+/** P107-A — proteção obrigatória indisponível (ex.: limite distribuído sem banco): recusa em vez de liberar. */
+export class ServiceUnavailableError extends BaseAppError {
+  constructor(message = 'Serviço temporariamente indisponível. Tente novamente em instantes.', options?: ConstructorParameters<typeof BaseAppError>[3]) {
+    super(message, 503, 'SERVICE_UNAVAILABLE', options)
+  }
+}

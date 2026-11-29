@@ -414,6 +414,8 @@ export async function POST(request: NextRequest) {
 
     // ── Rate limit: protege contra loop/abuso, independente do plano ──
     await assertRateLimit(`assistente:${usuario.id}`, 'ASSISTENTE')
+    await assertRateLimit(`assistente:empresa:${usuario.empresaId}`, 'ASSISTENTE_EMPRESA') // P107-A
+    await assertRateLimit('assistente:global', 'ASSISTENTE_GLOBAL') // P107-A — teto de custo total
 
     const body = await request.json()
     const validacao = assistenteRequisicaoSchema.safeParse(body)

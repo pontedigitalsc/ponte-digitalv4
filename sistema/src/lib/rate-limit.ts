@@ -5,6 +5,8 @@ import { RateLimitError } from './app-errors'
 
 import { createLogger } from './logger'
 import { checarNoPostgres } from './rate-limit-postgres'
+import { ServiceUnavailableError } from './app-errors'
+import { limiteEmMemoria } from './rate-limit-config'
 
 const log = createLogger('lib', 'rate-limit')
 
@@ -13,7 +15,6 @@ const log = createLogger('lib', 'rate-limit')
 // Se o banco falhar, cai para memória da instância — o limite continua valendo,
 // só que por instância — e registra aviso (nunca deixa de limitar).
 let memoria: RateLimitProvider | null = null
-let avisouFalha = false
 
 function getMemoria(): RateLimitProvider {
   if (!memoria) memoria = new MemoryRateLimitProvider()
@@ -33,12 +34,12 @@ export async function checkRateLimit(key: string, configName: RateLimitConfigNam
     try {
       return await checarNoPostgres(key, config.maxRequests, config.windowMs)
     } catch (err) {
-      if (!avisouFalha) {
-        avisouFalha = true
-        log.warn('Limite distribuído indisponível; usando memória da instância', {
-          details: { erro: err instanceof Error ? err.message.slice(0, 120) : 'desconhecido' },
-        })
-      }
+      log.error('Limite distribuído indisponível', {
+        details: { config: configName, politica: config.seBancoFalhar, erro: err instanceof Error ? err.message.slice(0, 120) : 'desconhecido' },
+      })
+      // P107-A — alto custo / público sujeito a abuso: recusa (nunca libera sem limite)
+      if (config.seBancoFalhar === 'recusar') throw new ServiceUnavailableError()
+      return getMemoria().check(`${configName}:${key}`, limiteEmMemoria(config.maxRequests), config.windowMs)
     }
   }
   return getMemoria().check(key, config.maxRequests, config.windowMs)
