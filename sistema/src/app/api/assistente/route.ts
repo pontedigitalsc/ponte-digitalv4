@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { planoEfetivo } from '@/lib/beneficio-founder'
+import { planoEfetivo, situacaoBeneficio, mensagemFimValidacao } from '@/lib/beneficio-founder'
 import { requireUserApi } from '@/lib/authorize'
 import { requireRecurso, LIMITE_IA_DIARIO, PlanoError } from '@/lib/planos'
 import type { Plano } from '@/types'
@@ -406,6 +406,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Empresa não encontrada' }, { status: 404 })
     }
     const plano = planoEfetivo(empresa) // P106 — benefício Founder vigente conta
+    // P107 — fim da validação Founder: mensagem clara (dados guardados, sem cobrança)
+    const sitBeneficio = situacaoBeneficio(empresa)
+    if (sitBeneficio.situacao === 'encerrado' && plano === 'BASICO') {
+      return NextResponse.json({ error: mensagemFimValidacao(sitBeneficio.encerradoEm), codigo: 'VALIDACAO_FOUNDER_ENCERRADA' }, { status: 402 })
+    }
     requireRecurso(plano, 'assistente_ia')
 
     // ── Rate limit: protege contra loop/abuso, independente do plano ──

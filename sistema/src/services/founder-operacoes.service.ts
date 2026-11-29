@@ -1,6 +1,6 @@
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { importarDaSolicitacaoFounder } from '@/lib/contexto-empresa'
-import { concessaoFounder, diasValidacaoFounder } from '@/lib/beneficio-founder'
+import { ajusteBeneficio, concessaoFounder, diasValidacaoFounder } from '@/lib/beneficio-founder'
 import { NotFoundError, BusinessRuleError, ConflictError } from '@/lib/app-errors'
 import { registrarAuditoriaPlataforma } from '@/lib/plataforma'
 import type { Usuario } from '@/types'
@@ -291,4 +291,47 @@ export async function ativarFounder(
   })
 
   return { solicitacao: atualizada, numeroFundador: numeroFundador ?? null }
+}
+// ─── P107 — revogar / reativar o benefício da validação ─────────────────────
+// Nunca apaga dados da empresa; nunca altera o plano contratado; sem cobrança.
+export async function ajustarBeneficioFounder(
+  id: string,
+  acao: 'revogar' | 'reativar',
+  motivo: string,
+  usuario: UsuarioOps,
+): Promise<{ beneficioAte: Date }> {
+  const solicitacao = await prisma.solicitacaoFounder.findUnique({ where: { id } })
+  if (!solicitacao || solicitacao.deletedAt) throw new NotFoundError('Solicitação não encontrada')
+  if (!solicitacao.empresaId || !solicitacao.fundadorAtivadoEm) {
+    throw new BusinessRuleError('O Founder ainda não foi ativado; não há benefício para ajustar.')
+  }
+  const empresaId = solicitacao.empresaId
+  const dados = ajusteBeneficio(acao, id, diasValidacaoFounder(process.env.FOUNDER_VALIDACAO_DIAS))
+
+  await prisma.$transaction(async (tx) => {
+    // revogar só afeta o benefício que veio DESTA solicitação
+    const r = await tx.empresa.updateMany({
+      where: { id: empresaId, ...(acao === 'revogar' ? { beneficioOrigem: `founder:${id}` } : {}) },
+      data: dados,
+    })
+    if (r.count !== 1) throw new BusinessRuleError('O benefício atual da empresa não veio desta solicitação.')
+    await tx.solicitacaoFounderHistorico.create({
+      data: {
+        solicitacaoFounderId: id,
+        acao: acao === 'revogar' ? 'BENEFICIO_REVOGADO' : 'BENEFICIO_REATIVADO',
+        detalhes: { motivo: motivo.slice(0, 300), beneficioAte: dados.beneficioAte.toISOString() },
+        criadoPorUsuarioId: usuario.id,
+        criadoPorEmail: usuario.email,
+      },
+    })
+  })
+  await registrarAuditoriaPlataforma({
+    usuario,
+    acao: acao === 'revogar' ? 'FOUNDER_BENEFICIO_REVOGADO' : 'FOUNDER_BENEFICIO_REATIVADO',
+    modulo: 'founder-operacoes',
+    contexto: 'plataforma',
+    empresaId,
+    detalhes: { solicitacaoId: id, motivo: motivo.slice(0, 300), beneficioAte: dados.beneficioAte.toISOString() },
+  })
+  return { beneficioAte: dados.beneficioAte }
 }
