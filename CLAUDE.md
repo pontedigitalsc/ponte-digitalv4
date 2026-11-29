@@ -10,7 +10,7 @@ Leia antes de auditar de novo. Evidências completas no relatório P105 entregue
 - C2 eventos: guard multiempresa usa `tenantId` em `Event`/`DeadLetter` (`src/lib/tenant-guard-regras.ts`).
 - C3 Gemini: chunks são incrementais; `GeminiStream` repassa cada um inteiro.
 - UX1: devolutivas usam rótulos das opções (`src/engine/rotulos-respostas.ts`).
-- UX2: plano inicial por `PLANO_INICIAL_NOVAS_CONTAS` (padrão BASICO). Cadastro atômico com compensação no Auth.
+- UX2 (revisado na P106): contas novas sempre BASICO; Founder ativado recebe PROFISSIONAL por `FOUNDER_VALIDACAO_DIAS` (beneficio-founder.ts). Cadastro atômico com compensação no Auth.
 - `npm test` roda todos os testes; `npm run lint` voltou a rodar de verdade (112 erros pré-existentes, 90 são `any`).
 
 **Aguardando autorização do fundador:**

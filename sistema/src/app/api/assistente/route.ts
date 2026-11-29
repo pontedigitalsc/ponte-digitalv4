@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { planoEfetivo } from '@/lib/beneficio-founder'
 import { requireUserApi } from '@/lib/authorize'
 import { requireRecurso, LIMITE_IA_DIARIO, PlanoError } from '@/lib/planos'
 import type { Plano } from '@/types'
@@ -408,7 +409,8 @@ export async function POST(request: NextRequest) {
     if (!empresa) {
       return NextResponse.json({ error: 'Empresa não encontrada' }, { status: 404 })
     }
-    requireRecurso(empresa.plano, 'assistente_ia')
+    const plano = planoEfetivo(empresa) // P106 — benefício Founder vigente conta
+    requireRecurso(plano, 'assistente_ia')
 
     // ── Rate limit: protege contra loop/abuso, independente do plano ──
     assertRateLimit(`assistente:${usuario.id}`, 'ASSISTENTE')
@@ -455,7 +457,7 @@ export async function POST(request: NextRequest) {
 
     // ── Pergunta exige interpretação: vai para o modelo. Antes, aplica o
     // limite diário do plano (fórmula não conta — não consome o modelo).
-    await assertLimiteIaDiario(empresa.id, empresa.plano)
+    await assertLimiteIaDiario(empresa.id, plano)
 
     const provider = getAIProvider()
 

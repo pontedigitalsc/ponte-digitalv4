@@ -17,6 +17,10 @@ model Empresa {
   ativa          Boolean   @default(true)
   numeroApoiador Int?      @unique // P57B — pertencimento: atribuído na criação da conta, nunca reutilizado/alterado
   numeroFundador Int?      @unique // P57B — mesmo número quando o apoiador se torna Fundador (atribuição manual via WhatsApp)
+  // P106 — benefício temporário (Founder em validação). Plano efetivo = beneficioPlano enquanto beneficioAte > agora.
+  beneficioPlano  Plano?
+  beneficioAte    DateTime?
+  beneficioOrigem String? // ex.: "founder:<solicitacaoId>" — rastreável no histórico da solicitação
   criadaEm       DateTime  @default(now())
   atualizadaEm   DateTime  @updatedAt
   deletedAt      DateTime?

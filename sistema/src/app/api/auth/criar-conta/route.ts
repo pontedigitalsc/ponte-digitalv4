@@ -9,7 +9,7 @@ import { registerSchema } from '@/lib/validations'
 import { handleApiError } from '@/lib/api-error'
 import { createLogger } from '@/lib/logger'
 import { assertRateLimit } from '@/lib/rate-limit'
-import { resolverPlanoInicial } from '@/lib/plano-inicial'
+import { classificarSignUp, MENSAGEM_CONFIRMACAO_GENERICA } from '@/lib/cadastro-regras'
 
 const log = createLogger('api', 'criar-conta')
 
@@ -21,7 +21,7 @@ const MAX_TENTATIVAS_NUMERO = 3
 // P105 — empresa e usuário nascem na MESMA transação: ou os dois existem, ou
 // nenhum. Antes, uma falha entre um e outro deixava empresa sem dono.
 async function alocarNumeroApoiador(
-  empresaData: { nome: string; slug: string; plano: ReturnType<typeof resolverPlanoInicial> },
+  empresaData: { nome: string; slug: string; plano: 'BASICO' },
   usuarioData: { supabaseId: string; nome: string; email: string },
 ) {
   for (let tentativa = 0; tentativa < MAX_TENTATIVAS_NUMERO; tentativa++) {
@@ -44,6 +44,12 @@ async function alocarNumeroApoiador(
   throw new Error('Não foi possível alocar um número de apoiador único.')
 }
 
+function getSupabaseAnon() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+}
+
 function getSupabaseAdmin() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -53,7 +59,7 @@ function getSupabaseAdmin() {
 
 export async function POST(request: NextRequest) {
   try {
-    const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip') ?? 'unknown'
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown'
     assertRateLimit(`criar-conta:${ip}`, 'CRIAR_CONTA')
 
     const body = await request.json()
@@ -77,19 +83,37 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Conversa não encontrada. Inicie uma nova conversa.' }, { status: 400 })
     }
 
-    // 1. Cria usuário no Supabase Auth
-    const { data: authData, error: authError } = await getSupabaseAdmin().auth.admin.createUser({
+    // 1. Cria o usuário no Supabase Auth COM confirmação de e-mail (P106-D, decisão 4).
+    // signUp envia o link; a pessoa só entra depois de confirmar. Para e-mail já
+    // cadastrado o Supabase não devolve erro (anti-enumeração) — respondemos igual.
+    const origem = process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin
+    const { data: authData, error: authError } = await getSupabaseAnon().auth.signUp({
       email,
       password: senha,
-      email_confirm: true,
-      user_metadata: { nome, nomeEmpresa },
+      options: { emailRedirectTo: `${origem}/auth/confirmar`, data: { nome, nomeEmpresa } },
     })
 
     if (authError) {
+      log.warn('signUp recusado', { details: { codigo: authError.code ?? authError.status } })
       return NextResponse.json({ error: 'Não consegui guardar isso agora. Confira os dados e tente novamente.' }, { status: 400 })
     }
 
-    const supabaseId = authData.user.id
+    const situacao = classificarSignUp(authData)
+    if (situacao === 'falha') {
+      return NextResponse.json({ error: 'Não consegui guardar isso agora. Tente novamente.' }, { status: 400 })
+    }
+    if (situacao === 'email_ja_confirmado') {
+      return NextResponse.json({ data: { confirmacaoPendente: true, mensagem: MENSAGEM_CONFIRMACAO_GENERICA } })
+    }
+
+    const supabaseId = authData.user!.id
+
+    // Cadastro repetido antes de confirmar: o Supabase devolve o MESMO usuário e
+    // reenvia o link. Empresa e usuário já existem — não duplica nada.
+    const jaExiste = await prisma.usuario.findUnique({ where: { supabaseId }, select: { id: true } })
+    if (jaExiste) {
+      return NextResponse.json({ data: { confirmacaoPendente: true, mensagem: MENSAGEM_CONFIRMACAO_GENERICA } })
+    }
 
     // 2–3. Empresa + usuário (transação única) com o número de pertencimento (P57B).
     // Se o banco falhar aqui, o usuário recém-criado no Supabase Auth é desfeito —
@@ -101,12 +125,20 @@ export async function POST(request: NextRequest) {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '') + '-' + Date.now().toString(36)
 
-    const plano = resolverPlanoInicial(process.env.PLANO_INICIAL_NOVAS_CONTAS)
+    // P106 (decisão 3) — toda conta nova nasce BASICO. O plano da validação só
+    // chega por concessão rastreável ao ativar o Founder (ver beneficio-founder.ts).
+    const plano = 'BASICO' as const
 
     let criado: Awaited<ReturnType<typeof alocarNumeroApoiador>>
     try {
       criado = await alocarNumeroApoiador({ nome: nomeEmpresa, slug, plano }, { supabaseId, nome, email })
     } catch (err) {
+      // Dois envios simultâneos do mesmo cadastro: o outro já criou empresa e
+      // usuário para este supabaseId. NÃO desfaz o Auth (apagaria a conta válida).
+      const criadoPorOutro = await prisma.usuario.findUnique({ where: { supabaseId }, select: { id: true } }).catch(() => null)
+      if (criadoPorOutro) {
+        return NextResponse.json({ data: { confirmacaoPendente: true, mensagem: MENSAGEM_CONFIRMACAO_GENERICA } })
+      }
       try {
         const { error: delError } = await getSupabaseAdmin().auth.admin.deleteUser(supabaseId)
         if (delError) throw delError
@@ -142,7 +174,8 @@ export async function POST(request: NextRequest) {
     })
 
     // 5. Retorna sucesso — o frontend redireciona
-    return NextResponse.json({ data: { empresaId: empresa.id, usuarioId: usuario.id, numeroApoiador } })
+    log.info('Cadastro aguardando confirmação de e-mail', { details: { usuarioId: usuario.id, numeroApoiador } })
+    return NextResponse.json({ data: { confirmacaoPendente: true, mensagem: MENSAGEM_CONFIRMACAO_GENERICA } })
   } catch (err) {
     return handleApiError(err)
   }

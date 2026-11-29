@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
@@ -11,6 +11,7 @@ import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/form-elements'
+import { ReenviarConfirmacao } from '@/components/auth/reenviar-confirmacao'
 
 // Re-export type from schema
 type LoginFormData = { email: string; senha: string }
@@ -19,6 +20,15 @@ export default function LoginPage() {
   const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError] = useState('')
+  // P106-D — e-mail ainda não confirmado: oferece reenvio do link
+  const [emailPendente, setEmailPendente] = useState('')
+
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get('confirmacao')
+    if (c === 'expirada' || c === 'invalida') {
+      setServerError('Este link de confirmação venceu ou já foi usado. Entre com e-mail e senha; se ainda não confirmou, peça um novo link.')
+    }
+  }, [])
 
   const {
     register,
@@ -30,12 +40,18 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormData) => {
     setServerError('')
+    setEmailPendente('')
     const supabase = createSupabaseBrowserClient()
     const { error } = await supabase.auth.signInWithPassword({
       email: data.email,
       password: data.senha,
     })
     if (error) {
+      if (error.code === 'email_not_confirmed') {
+        setServerError('Seu e-mail ainda não foi confirmado. Abra o link que enviamos ou peça outro.')
+        setEmailPendente(data.email)
+        return
+      }
       setServerError('E-mail ou senha inválidos.')
       return
     }
@@ -104,6 +120,7 @@ export default function LoginPage() {
             {serverError}
           </div>
         )}
+        {emailPendente && <ReenviarConfirmacao email={emailPendente} />}
 
         <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}

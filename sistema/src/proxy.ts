@@ -38,6 +38,7 @@ export async function proxy(request: NextRequest) {
                         request.nextUrl.pathname.startsWith('/reset-password/confirmar') ||
                         request.nextUrl.pathname.startsWith('/conversa') ||
                         request.nextUrl.pathname.startsWith('/criar-conta') ||
+                        request.nextUrl.pathname.startsWith('/auth/confirmar') || // P106-D: links de e-mail
                         request.nextUrl.pathname.startsWith('/fundador') ||
                         request.nextUrl.pathname.startsWith('/tornar-se-fundador') ||
                         request.nextUrl.pathname.startsWith('/solicitar-founder') ||

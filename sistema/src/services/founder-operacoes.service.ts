@@ -1,4 +1,5 @@
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
+import { concessaoFounder, diasValidacaoFounder } from '@/lib/beneficio-founder'
 import { NotFoundError, BusinessRuleError, ConflictError } from '@/lib/app-errors'
 import { registrarAuditoriaPlataforma } from '@/lib/plataforma'
 import type { Usuario } from '@/types'
@@ -229,6 +230,8 @@ export async function ativarFounder(
     numeroFundador = dados.numeroFundador
   }
 
+  const beneficio = concessaoFounder(id, diasValidacaoFounder(process.env.FOUNDER_VALIDACAO_DIAS), empresa.beneficioAte)
+
   let atualizada: SolicitacaoAtivada | null = null
   try {
     await prisma.$transaction(async (tx) => {
@@ -238,6 +241,8 @@ export async function ativarFounder(
           data: { numeroFundador },
         })
       }
+      // P106 (decisão 3) — benefício de plano da validação, com prazo e origem.
+      await tx.empresa.update({ where: { id: empresa.id }, data: beneficio })
       await tx.solicitacaoFounder.update({
         where: { id },
         data: { empresaId: empresa.id, fundadorAtivadoEm: new Date() },
@@ -246,7 +251,12 @@ export async function ativarFounder(
         data: {
           solicitacaoFounderId: id,
           acao: ACAO_HISTORICO.FOUNDER_ATIVADO,
-          detalhes: { empresaId: empresa.id, numeroFundador: numeroFundador ?? null },
+          detalhes: {
+            empresaId: empresa.id,
+            numeroFundador: numeroFundador ?? null,
+            beneficioPlano: beneficio.beneficioPlano,
+            beneficioAte: beneficio.beneficioAte.toISOString(),
+          },
           criadoPorUsuarioId: usuario.id,
           criadoPorEmail: usuario.email,
         },
@@ -271,6 +281,8 @@ export async function ativarFounder(
       solicitacaoId: id,
       numeroFundador: numeroFundador ?? null,
       empresaId: empresa.id,
+      beneficioPlano: beneficio.beneficioPlano,
+      beneficioAte: beneficio.beneficioAte.toISOString(),
     },
   })
 

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
+import { ReenviarConfirmacao } from '@/components/auth/reenviar-confirmacao'
 
 export default function CriarContaPage() {
   const [nome, setNome] = useState('')
@@ -13,6 +13,7 @@ export default function CriarContaPage() {
   const [verificando, setVerificando] = useState(true)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [confirmacaoEnviada, setConfirmacaoEnviada] = useState(false)
   const router = useRouter()
 
   useEffect(() => {
@@ -48,19 +49,27 @@ export default function CriarContaPage() {
         throw new Error(err.error ?? 'Não consegui guardar isso agora')
       }
 
-      // Auto-login: a conta foi criada no Supabase, agora inicia a sessão
-      // para que a jornada continue sem o visitante passar pelo login
-      const supabase = createSupabaseBrowserClient()
-      const { error: loginError } = await supabase.auth.signInWithPassword({ email, password: senha })
-      if (!loginError) {
-        router.refresh()
-      }
-
-      router.push('/minha-empresa-hoje')
+      // P106-D — sem auto-login: a conta só entra depois de confirmar o e-mail.
+      // A conversa já ficou vinculada à empresa no servidor.
+      setConfirmacaoEnviada(true)
+      setEnviando(false)
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Não consegui guardar isso agora')
       setEnviando(false)
     }
+  }
+
+  if (confirmacaoEnviada) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-semibold">Confirme seu e-mail</h1>
+        <p className="text-sm text-muted-foreground">
+          Enviamos um link para <strong>{email}</strong>. Abra o link para entrar — tudo o que conversamos já está guardado.
+          Se não chegar em alguns minutos, olhe o spam ou peça outro link.
+        </p>
+        <ReenviarConfirmacao email={email} />
+      </div>
+    )
   }
 
   if (verificando) {
