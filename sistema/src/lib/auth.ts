@@ -2,6 +2,7 @@ import { createSupabaseServerClient } from '@/lib/supabase'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { redirect } from 'next/navigation'
 import type { Usuario } from '@/types'
+import { usuarioPodeAcessar } from '@/lib/identidade-regras'
 
 /**
  * Identidade verificada no servidor (P105 / C1).
@@ -15,9 +16,29 @@ import type { Usuario } from '@/types'
  *
  * Retorna apenas o `sub` (id do usuário no Supabase) já verificado.
  */
-export async function getVerifiedSupabaseUserId(): Promise<string | null> {
+export interface OpcoesIdentidade {
+  /**
+   * P106 — `true` confirma a sessão no Supabase Auth (`getUser()`, ida ao
+   * servidor) em vez de só verificar a assinatura localmente.
+   *
+   * Quando usar: `getClaims()` com chaves ASSIMÉTRICAS verifica o JWT
+   * localmente — rápido, mas um logout feito em outro dispositivo ou um
+   * usuário apagado no Auth continuam valendo até o token expirar (1 h por
+   * padrão). Para operações de administração da plataforma e mudanças de
+   * conta, a confirmação no servidor fecha essa janela. Com chaves
+   * simétricas (legadas), `getClaims()` já consulta o servidor.
+   */
+  confirmarNoServidor?: boolean
+}
+
+export async function getVerifiedSupabaseUserId(opcoes: OpcoesIdentidade = {}): Promise<string | null> {
   try {
     const supabase = await createSupabaseServerClient()
+    if (opcoes.confirmarNoServidor) {
+      const { data, error } = await supabase.auth.getUser()
+      if (error || !data?.user?.id) return null
+      return data.user.id
+    }
     const { data, error } = await supabase.auth.getClaims()
     if (error || !data?.claims?.sub) return null
     return data.claims.sub
@@ -26,19 +47,28 @@ export async function getVerifiedSupabaseUserId(): Promise<string | null> {
   }
 }
 
-export async function getCurrentUser(): Promise<Usuario | null> {
-  const supabaseId = await getVerifiedSupabaseUserId()
+export async function getCurrentUser(opcoes: OpcoesIdentidade = {}): Promise<Usuario | null> {
+  const supabaseId = await getVerifiedSupabaseUserId(opcoes)
   if (!supabaseId) return null
 
-  const usuario = await prisma.usuario.findUnique({
+  const encontrado = await prisma.usuario.findUnique({
     where: { supabaseId },
+    include: { empresa: { select: { deletedAt: true } } },
   })
 
-  return usuario as Usuario | null
+  // P106 — usuário desativado (`ativo = false`), excluído (`deletedAt`) ou de
+  // empresa excluída perde o acesso imediatamente, mesmo com token ainda
+  // válido. Antes, esses campos existiam no banco mas nenhuma camada os verificava.
+  if (!encontrado || !usuarioPodeAcessar(encontrado)) return null
+
+  // devolve o Usuario sem o objeto `empresa` auxiliar (formato de sempre)
+  const { empresa: _empresa, ...usuario } = encontrado
+  void _empresa
+  return usuario as unknown as Usuario
 }
 
-export async function requireUser(): Promise<Usuario> {
-  const user = await getCurrentUser()
+export async function requireUser(opcoes: OpcoesIdentidade = {}): Promise<Usuario> {
+  const user = await getCurrentUser(opcoes)
   if (!user) redirect('/login')
   return user
 }

@@ -10,7 +10,7 @@ import { PainelDoFundador } from './painel'
 // ETAPA 5 — Painel interno exclusivo do fundador. Não aparece para clientes.
 // Apenas organiza o que as conversas revelaram. Nenhuma IA inventando conclusões.
 export default async function PainelDoFundadorPage() {
-  const usuario = await requireUser()
+  const usuario = await requireUser({ confirmarNoServidor: true })
   if (!temPermissaoPlataformaUsuario(usuario, 'FOUNDER_VIEW_PLATFORM')) redirect('/dashboard')
 
   const [painel, perguntas, metricas, maturidade, padroes, candidatos] = await Promise.all([

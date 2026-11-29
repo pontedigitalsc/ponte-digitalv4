@@ -14,7 +14,7 @@ export default async function FounderOperacoesDetalhePage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  const usuario = await requireUser()
+  const usuario = await requireUser({ confirmarNoServidor: true })
   if (!temPermissaoPlataformaUsuario(usuario, 'FOUNDER_VIEW_INTERNAL')) redirect('/dashboard')
 
   const { id } = await params

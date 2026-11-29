@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Radar Founders' }
 export const dynamic = 'force-dynamic'
 
 export default async function RadarFoundersPage() {
-  const usuario = await requireUser()
+  const usuario = await requireUser({ confirmarNoServidor: true })
   if (!temPermissaoPlataformaUsuario(usuario, 'FOUNDER_VIEW_INTERNAL')) redirect('/dashboard')
 
   const empresas = await prisma.empresa.findMany({

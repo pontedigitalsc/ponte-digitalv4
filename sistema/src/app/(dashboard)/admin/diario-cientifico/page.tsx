@@ -23,7 +23,7 @@ const ROTULOS_TIPO: Record<string, string> = {
 }
 
 export default async function DiarioCientificoPage() {
-  const usuario = await requireUser()
+  const usuario = await requireUser({ confirmarNoServidor: true })
   if (!temPermissaoPlataformaUsuario(usuario, 'FOUNDER_VIEW_INTERNAL')) redirect('/dashboard')
 
   const hoje = new Date()

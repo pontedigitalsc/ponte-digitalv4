@@ -52,7 +52,10 @@ export async function requireRole(permissaoMinima: 'MEMBRO' | 'GESTOR' | 'ADMIN'
  *   const usuario = await requirePlataforma('FOUNDER_VIEW_INTERNAL')
  */
 export async function requirePlataforma(permissao: PlataformaPermissao): Promise<Usuario> {
-  const usuario = await requireUserApi()
+  // P106 — camada de plataforma (dados de todas as empresas): confirma a sessão
+  // no servidor do Auth, para que logout/revogação valham na hora.
+  const usuario = await getCurrentUser({ confirmarNoServidor: true })
+  if (!usuario) throw new AuthenticationError('Não autenticado')
   if (!temPermissaoPlataforma(usuario.platformRole, permissao)) {
     throw new AuthorizationError(
       'Acesso restrito à camada de plataforma da Ponte Digital'

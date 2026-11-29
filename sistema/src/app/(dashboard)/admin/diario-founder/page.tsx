@@ -17,7 +17,7 @@ function formatarData(d: Date) {
 }
 
 export default async function DiarioFounderPage() {
-  const usuario = await requireUser()
+  const usuario = await requireUser({ confirmarNoServidor: true })
   if (!temPermissaoPlataformaUsuario(usuario, 'FOUNDER_VIEW_INTERNAL')) redirect('/dashboard')
 
   const hoje = new Date()

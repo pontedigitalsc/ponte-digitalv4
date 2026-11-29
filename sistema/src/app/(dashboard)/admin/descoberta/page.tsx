@@ -21,7 +21,7 @@ export default async function DescobertaPage({
 }: {
   searchParams: Promise<{ status?: string }>
 }) {
-  const usuario = await requireUser()
+  const usuario = await requireUser({ confirmarNoServidor: true })
   if (!temPermissaoPlataformaUsuario(usuario, 'FOUNDER_VIEW_INTERNAL')) redirect('/dashboard')
 
   const { status } = await searchParams
