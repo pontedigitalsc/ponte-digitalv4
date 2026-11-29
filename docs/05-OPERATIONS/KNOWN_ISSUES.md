@@ -16,6 +16,8 @@
 
 ## P94 — tenant wrapper (`prismaSeguro`) e RLS: decisão de NÃO conectar nesta fase (documentado apenas)
 
+> **Revisado na P106 (29/11/2026) — ver `docs/04-DECISIONS/ADR/ADR-038-rls-bloqueio-data-api-revisa-p94.md`.** A parte de RLS desta decisão foi substituída: o `rls-policies.sql` nunca pôde ser executado (colunas com nomes errados) e a Data API do Supabase não passa pelo Prisma. O `prismaSeguro` também passou a ser corrigido (P105/C2). O texto abaixo é mantido como histórico.
+
 **Status:** Aceito (decisão de escopo registrada pelo usuário — não é bug)
 **Prioridade:** Alta (conhecida; mitigada por decisão de fase)
 **Descrição:** a rodada P94 auditou a coluna "segurança/isolamento entre empresas" e confirmou o estado já conhecido: (a) `sistema/src/lib/prisma-tenant-safe.ts` define o wrapper `prismaSeguro` (detecta queries sem `empresaId` no `where`), mas nem todos os services o importam — a maioria usa o cliente direto (`@/lib/prisma`); (b) `sistema/prisma/rls-policies.sql` habilita RLS em 11 tabelas mas só cria policy em 8 (`empresas`, `contatos` e `etapas_implantacao` sem policy), e a role de conexão do Prisma (Supabase `service_role`) ignora RLS por padrão — ou seja, o RLS hoje é defesa em profundidade latente, não a barreira real. **Decisão do usuário na P94: NÃO conectar o wrapper nem corrigir as policies agora** — apenas registrar. Motivo: nesta fase, a barreira real de isolamento é a disciplina de query com `empresaId` no `where` (aplicada em TODAS as rotas auditadas), e conectar o wrapper/RLS seria mudança transversal com risco sem valor imediato ao empresário.

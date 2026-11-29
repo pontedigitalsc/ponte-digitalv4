@@ -48,12 +48,33 @@ BEGIN
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t.tablename);
   END LOOP;
 
+  -- P106: além dos objetos atuais, remove os PRIVILÉGIOS PADRÃO que o Supabase
+  -- configura para objetos criados por esta role — sem isso, toda tabela criada
+  -- depois desta migration nasceria acessível para anon/authenticated.
+  -- (Padrões definidos por OUTRAS roles, ex. supabase_admin, não podem ser
+  -- alterados daqui; scripts/verificar-rls.sql seção 6 os lista.)
+  -- Funções nascem executáveis por PUBLIC (todas as roles, inclusive anon);
+  -- revogar só de anon/authenticated não basta. Hoje o schema não tem funções,
+  -- mas uma futura (ex.: SECURITY DEFINER) ficaria chamável via /rpc.
+  EXECUTE 'REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC';
+  -- O padrão "PUBLIC executa funções" é GLOBAL: um REVOKE com IN SCHEMA não o
+  -- anula (regra do Postgres). Vale para funções futuras criadas por esta role.
+  EXECUTE 'ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC';
+
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     EXECUTE 'REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon';
     EXECUTE 'REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon';
+    EXECUTE 'REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM anon';
+    EXECUTE 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon';
+    EXECUTE 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon';
+    EXECUTE 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     EXECUTE 'REVOKE ALL ON ALL TABLES IN SCHEMA public FROM authenticated';
     EXECUTE 'REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM authenticated';
+    EXECUTE 'REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM authenticated';
+    EXECUTE 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM authenticated';
+    EXECUTE 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM authenticated';
+    EXECUTE 'ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM authenticated';
   END IF;
 END $$;

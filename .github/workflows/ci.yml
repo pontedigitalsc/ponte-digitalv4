@@ -1,0 +1,78 @@
+# P106 — Integração contínua da Ponte Digital.
+# Valida em banco PostgreSQL VAZIO e descartável (nunca produção):
+#   1. fluxo oficial de migrations do Prisma (inclui o procedimento da 002);
+#   2. trava de RLS/Data API (roles anon/authenticated simuladas como no Supabase);
+#   3. tipos, testes unitários, lint (informativo) e build.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'p106/**', 'hotfix/**']
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sistema
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ponte_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ponte_ci
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/ponte_ci
+      PGPASSWORD: postgres
+      # valores fictícios só para compilar; nenhum segredo real no CI
+      NEXT_PUBLIC_SUPABASE_URL: https://ci-ficticio.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-ficticio
+      SUPABASE_SERVICE_ROLE_KEY: ci-ficticio
+      AI_PROVIDER: noop
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: sistema/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+
+      - name: Simular as roles e os privilégios padrão do Supabase
+        run: |
+          psql -h localhost -U postgres -d ponte_ci -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;
+          GRANT USAGE ON SCHEMA public TO anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated;
+          SQL
+
+      - name: Migrations em banco vazio (procedimento oficial, ver sistema/README.md)
+        run: |
+          if ! npx prisma migrate deploy; then
+            echo "Falha esperada na 002 (já contida na 001) — aplicando o procedimento documentado"
+            npx prisma migrate resolve --applied 002_p36_materialization
+            npx prisma migrate deploy
+          fi
+          npx prisma migrate status
+
+      - name: Schema do banco igual ao schema.prisma
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - name: Trava de RLS e Data API
+        run: psql -h localhost -U postgres -d ponte_ci -v ON_ERROR_STOP=1 -f scripts/verificar-rls-ci.sql
+
+      - run: npm run typecheck
+      - run: npm test
+      - name: Lint (informativo até a limpeza dos 112 erros pré-existentes)
+        run: npm run lint
+        continue-on-error: true
+      - run: npm run build
