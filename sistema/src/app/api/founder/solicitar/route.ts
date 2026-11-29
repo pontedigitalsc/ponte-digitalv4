@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ipDoCliente } from '@/lib/ip-cliente'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { founderSolicitacaoSchema, rotuloEquipeFounder, type FounderSolicitacaoInput } from '@/lib/validations'
 import { handleApiError } from '@/lib/api-error'
@@ -36,8 +37,8 @@ function montarResumoWhatsApp(dados: FounderSolicitacaoInput): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip') ?? 'unknown'
-    assertRateLimit(`founder-solicitacao:${ip}`, 'FOUNDER_SOLICITACAO')
+    const ip = ipDoCliente(request.headers)
+    await assertRateLimit(`founder-solicitacao:${ip}`, 'FOUNDER_SOLICITACAO')
 
     const body = await request.json()
     const parsed = founderSolicitacaoSchema.safeParse(body)

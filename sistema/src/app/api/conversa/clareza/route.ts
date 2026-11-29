@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ipDoCliente } from '@/lib/ip-cliente'
 import { prismaSeguro } from '@/lib/prisma-tenant-safe'
 import { handleApiError } from '@/lib/api-error'
 import { assertRateLimit } from '@/lib/rate-limit'
@@ -19,8 +20,8 @@ const schema = z.object({
 // quando a conta é criada (nada é perdido silenciosamente).
 export async function POST(request: NextRequest) {
   try {
-    const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip') ?? 'unknown'
-    assertRateLimit(`clareza:${ip}`, 'CONVERSA')
+    const ip = ipDoCliente(request.headers)
+    await assertRateLimit(`clareza:${ip}`, 'CONVERSA')
 
     const token = request.cookies.get('conv_token')?.value
     if (!token) {

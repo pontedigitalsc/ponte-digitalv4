@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ipDoCliente } from '@/lib/ip-cliente'
 import { createClient } from '@supabase/supabase-js'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { obterRespostas } from '@/engine/conversation-engine'
@@ -59,8 +60,8 @@ function getSupabaseAdmin() {
 
 export async function POST(request: NextRequest) {
   try {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown'
-    assertRateLimit(`criar-conta:${ip}`, 'CRIAR_CONTA')
+    const ip = ipDoCliente(request.headers)
+    await assertRateLimit(`criar-conta:${ip}`, 'CRIAR_CONTA')
 
     const body = await request.json()
     const parsed = registerSchema.safeParse(body)
@@ -70,6 +71,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { nome, email, senha, nomeEmpresa } = parsed.data
+    await assertRateLimit(`criar-conta:email:${email.trim().toLowerCase()}`, 'CRIAR_CONTA') // não depende só do IP
 
     const token = request.cookies.get('conv_token')?.value
     if (!token) {

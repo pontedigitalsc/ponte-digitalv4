@@ -3,24 +3,49 @@ import { MemoryRateLimitProvider, type RateLimitResult, type RateLimitProvider }
 import { RATE_LIMIT_CONFIG, type RateLimitConfigName } from './rate-limit-config'
 import { RateLimitError } from './app-errors'
 
-let provider: RateLimitProvider | null = null
+import { createLogger } from './logger'
+import { checarNoPostgres } from './rate-limit-postgres'
 
-function getProvider(): RateLimitProvider {
-  if (!provider) provider = new MemoryRateLimitProvider()
-  return provider
+const log = createLogger('lib', 'rate-limit')
+
+// P106-D — padrão: Postgres (compartilhado entre instâncias) em produção.
+// RATE_LIMIT_PROVIDER=memory força memória (desenvolvimento/testes sem banco).
+// Se o banco falhar, cai para memória da instância — o limite continua valendo,
+// só que por instância — e registra aviso (nunca deixa de limitar).
+let memoria: RateLimitProvider | null = null
+let avisouFalha = false
+
+function getMemoria(): RateLimitProvider {
+  if (!memoria) memoria = new MemoryRateLimitProvider()
+  return memoria
 }
 
-export function getRateLimiter(): RateLimitProvider {
-  return getProvider()
+function usarPostgres(): boolean {
+  const escolhido = process.env.RATE_LIMIT_PROVIDER?.trim().toLowerCase()
+  if (escolhido === 'memory') return false
+  if (escolhido === 'postgres') return true
+  return process.env.NODE_ENV === 'production'
 }
 
-export function checkRateLimit(key: string, configName: RateLimitConfigName): RateLimitResult {
+export async function checkRateLimit(key: string, configName: RateLimitConfigName): Promise<RateLimitResult> {
   const config = RATE_LIMIT_CONFIG[configName]
-  return getProvider().check(key, config.maxRequests, config.windowMs)
+  if (usarPostgres()) {
+    try {
+      return await checarNoPostgres(key, config.maxRequests, config.windowMs)
+    } catch (err) {
+      if (!avisouFalha) {
+        avisouFalha = true
+        log.warn('Limite distribuído indisponível; usando memória da instância', {
+          details: { erro: err instanceof Error ? err.message.slice(0, 120) : 'desconhecido' },
+        })
+      }
+    }
+  }
+  return getMemoria().check(key, config.maxRequests, config.windowMs)
 }
 
-export function assertRateLimit(key: string, configName: RateLimitConfigName): RateLimitResult {
-  const result = checkRateLimit(key, configName)
+export async function assertRateLimit(key: string, configName: RateLimitConfigName): Promise<RateLimitResult> {
+  const result = await checkRateLimit(key, configName)
   if (!result.allowed) {
     throw new RateLimitError('Muitas requisições. Tente novamente mais tarde.', {
       details: {
@@ -61,88 +86,18 @@ export function buildRateLimitResponse(result: RateLimitResult): NextResponse {
   )
 }
 
-export function checkAssistenteRateLimit(userId: string): RateLimitResult {
-  return checkRateLimit(`assistente:${userId}`, 'ASSISTENTE')
-}
-
-export function checkConversaRateLimit(identifier: string): RateLimitResult {
-  return checkRateLimit(`conversa:${identifier}`, 'CONVERSA')
-}
-
-export function checkLoginRateLimit(identifier: string): RateLimitResult {
-  return checkRateLimit(`login:${identifier}`, 'LOGIN')
-}
-
-export function checkCriarContaRateLimit(identifier: string): RateLimitResult {
-  return checkRateLimit(`criar-conta:${identifier}`, 'CRIAR_CONTA')
-}
-
-export function getRateLimitStats() {
-  return getProvider().stats()
-}
-
-export function resetRateLimiter(): void {
-  if (provider) {
-    provider.clear()
-    provider = null
-  }
-}
-
-// ─── BACKWARD COMPATIBILITY ──────────────────────────────────────────────────
-
-interface RegistroLimite {
-  contagem: number
-  resetaEm: number
-}
-
-const registros = new Map<string, RegistroLimite>()
-
-setInterval(() => {
-  const agora = Date.now()
-  for (const [chave, registro] of registros.entries()) {
-    if (registro.resetaEm < agora) registros.delete(chave)
-  }
-}, 60_000)
-
-interface ResultadoLimite {
-  permitido: boolean
-  restante: number
-  resetaEm: number
-}
-
-export function verificarLimite(chave: string, maxRequests: number, janelaMs: number): ResultadoLimite {
-  const agora = Date.now()
-  const registro = registros.get(chave)
-
-  if (!registro || registro.resetaEm < agora) {
-    registros.set(chave, { contagem: 1, resetaEm: agora + janelaMs })
-    return { permitido: true, restante: maxRequests - 1, resetaEm: agora + janelaMs }
-  }
-
-  if (registro.contagem >= maxRequests) {
-    return { permitido: false, restante: 0, resetaEm: registro.resetaEm }
-  }
-
-  registro.contagem += 1
-  return { permitido: true, restante: maxRequests - registro.contagem, resetaEm: registro.resetaEm }
-}
-
-export const LIMITES = {
-  assistente: { maxRequests: 20, janelaMs: 60_000 },
-  mutacaoGenerica: { maxRequests: 60, janelaMs: 60_000 },
-} as const
-
-export function checarLimiteMutacao(usuarioId: string): Response | null {
-  const { permitido, resetaEm } = verificarLimite(
-    `mutacao:${usuarioId}`,
-    LIMITES.mutacaoGenerica.maxRequests,
-    LIMITES.mutacaoGenerica.janelaMs
-  )
-  if (permitido) return null
-
-  const segundos = Math.ceil((resetaEm - Date.now()) / 1000)
+/** Mutações genéricas autenticadas: 60/min por usuário (mesmo provedor distribuído). */
+export async function checarLimiteMutacao(usuarioId: string): Promise<Response | null> {
+  const result = await checkRateLimit(`mutacao:${usuarioId}`, 'API_GERAL')
+  if (result.allowed) return null
   return new Response(
-    JSON.stringify({ error: `Muitas requisições. Tente novamente em ${segundos}s.` }),
-    { status: 429, headers: { 'Content-Type': 'application/json' } }
+    JSON.stringify({ error: `Muitas requisições. Tente novamente em ${result.retryAfter}s.` }),
+    { status: 429, headers: { 'Content-Type': 'application/json', ...buildRateLimitHeaders(result) } }
   )
+}
+
+/** Só para testes. */
+export function resetRateLimiter(): void {
+  memoria?.clear()
+  memoria = null
 }

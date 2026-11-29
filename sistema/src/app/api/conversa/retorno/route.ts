@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ipDoCliente } from '@/lib/ip-cliente'
 import { prismaSeguro } from '@/lib/prisma-tenant-safe'
 import { handleApiError } from '@/lib/api-error'
 import { assertRateLimit } from '@/lib/rate-limit'
@@ -22,8 +23,8 @@ const schema = z.object({
 // POST /api/conversa/retorno — registra o check-in de retorno.
 export async function POST(request: NextRequest) {
   try {
-    const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip') ?? 'unknown'
-    assertRateLimit(`retorno:${ip}`, 'CONVERSA')
+    const ip = ipDoCliente(request.headers)
+    await assertRateLimit(`retorno:${ip}`, 'CONVERSA')
 
     const token = request.cookies.get('conv_token')?.value
     if (!token) {

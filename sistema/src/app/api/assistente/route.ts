@@ -413,7 +413,7 @@ export async function POST(request: NextRequest) {
     requireRecurso(plano, 'assistente_ia')
 
     // ── Rate limit: protege contra loop/abuso, independente do plano ──
-    assertRateLimit(`assistente:${usuario.id}`, 'ASSISTENTE')
+    await assertRateLimit(`assistente:${usuario.id}`, 'ASSISTENTE')
 
     const body = await request.json()
     const validacao = assistenteRequisicaoSchema.safeParse(body)

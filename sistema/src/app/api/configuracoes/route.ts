@@ -40,7 +40,7 @@ export async function PATCH(request: NextRequest) {
   try {
     const usuario = await requireUserApi()
 
-    const limite = checarLimiteMutacao(usuario.id)
+    const limite = await checarLimiteMutacao(usuario.id)
     if (limite) return limite
 
     const empresa = await getEmpresaDoUsuario(usuario.id)

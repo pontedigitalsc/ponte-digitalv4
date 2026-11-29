@@ -12,7 +12,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const usuario = await requireUserApi()
 
-    const limite = checarLimiteMutacao(usuario.id)
+    const limite = await checarLimiteMutacao(usuario.id)
     if (limite) return limite
 
     const { id } = await params
@@ -44,7 +44,7 @@ export async function DELETE(_: NextRequest, { params }: Params) {
   try {
     const usuario = await requireRole('GESTOR')
 
-    const limite = checarLimiteMutacao(usuario.id)
+    const limite = await checarLimiteMutacao(usuario.id)
     if (limite) return limite
 
     const { id } = await params

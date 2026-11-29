@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ipDoCliente } from '@/lib/ip-cliente'
 import { requireUserApi } from '@/lib/authorize'
 import { AuthenticationError } from '@/lib/app-errors'
 import { handleApiError } from '@/lib/api-error'
@@ -7,8 +8,8 @@ import { assertRateLimit } from '@/lib/rate-limit'
 
 export async function GET(request: NextRequest) {
   try {
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
-    assertRateLimit(`login:${ip}`, 'LOGIN')
+    const ip = ipDoCliente(request.headers)
+    await assertRateLimit(`login:${ip}`, 'LOGIN')
 
     const usuario = await requireUserApi()
 

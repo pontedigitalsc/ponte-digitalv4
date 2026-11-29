@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ipDoCliente } from '@/lib/ip-cliente'
 import { criarConversa, carregarConversa, responder, obterEstado } from '@/engine/conversation-engine'
 import { BLOCOS_ORDEM } from '@/engine/tipos'
 import { interpretarRespostas } from '@/engine/identity-engine'
@@ -176,8 +177,8 @@ export async function POST(request: NextRequest) {
   try {
     const usuario = await requireUserApi().catch(() => null)
 
-    const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip') ?? 'unknown'
-    assertRateLimit(`conversa:${ip}`, 'CONVERSA')
+    const ip = ipDoCliente(request.headers)
+    await assertRateLimit(`conversa:${ip}`, 'CONVERSA')
 
     const token = obterToken(request)
     if (!token) {

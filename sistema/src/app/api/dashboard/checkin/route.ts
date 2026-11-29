@@ -27,7 +27,7 @@ const schema = z.object({
 export async function POST(request: NextRequest) {
   try {
     const usuario = await requireUserApi()
-    assertRateLimit(`checkin:${usuario.id}`, 'API_GERAL')
+    await assertRateLimit(`checkin:${usuario.id}`, 'API_GERAL')
 
     const body = await request.json()
     const parsed = schema.safeParse(body)

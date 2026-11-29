@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
   try {
     const usuario = await requireUserApi()
 
-    const limite = checarLimiteMutacao(usuario.id)
+    const limite = await checarLimiteMutacao(usuario.id)
     if (limite) return limite
 
     const body = await request.json()

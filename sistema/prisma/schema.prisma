@@ -1986,3 +1986,15 @@ model OportunidadeDescoberta {
   @@index([diagnosticoId, status])
   @@map("oportunidades_descoberta")
 }
+
+// P106-D — limite de requisições distribuído (janela fixa; chave = hash SHA-256).
+model RateLimit {
+  chave    String
+  janela   BigInt
+  contagem Int      @default(1)
+  expiraEm DateTime
+
+  @@id([chave, janela])
+  @@index([expiraEm])
+  @@map("rate_limits")
+}

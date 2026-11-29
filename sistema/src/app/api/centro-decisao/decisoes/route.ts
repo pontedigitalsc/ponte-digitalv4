@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { ipDoCliente } from '@/lib/ip-cliente'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { requireUserApi } from '@/lib/authorize'
 import { handleApiError } from '@/lib/api-error'
@@ -59,8 +60,8 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const usuario = await requireUserApi()
-    const ip = request.headers.get('x-forwarded-for') ?? request.headers.get('x-real-ip') ?? 'unknown'
-    assertRateLimit(`decisao:${ip}`, 'CONVERSA')
+    const ip = ipDoCliente(request.headers)
+    await assertRateLimit(`decisao:${ip}`, 'CONVERSA')
 
     const body = await request.json()
     const parsed = criarSchema.safeParse(body)

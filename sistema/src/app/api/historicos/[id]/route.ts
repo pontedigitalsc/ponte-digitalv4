@@ -15,7 +15,7 @@ export async function DELETE(_: NextRequest, { params }: { params: Promise<{ id:
   try {
     const usuario = await requireUserApi()
 
-    const limite = checarLimiteMutacao(usuario.id)
+    const limite = await checarLimiteMutacao(usuario.id)
     if (limite) return limite
 
     const { id } = await params

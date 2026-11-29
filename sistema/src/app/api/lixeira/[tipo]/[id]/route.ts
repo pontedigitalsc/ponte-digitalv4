@@ -38,7 +38,7 @@ export async function PATCH(
   try {
     const usuario = await requireRole('GESTOR')
 
-    const limite = checarLimiteMutacao(usuario.id)
+    const limite = await checarLimiteMutacao(usuario.id)
     if (limite) return limite
 
     const { tipo, id } = await params
