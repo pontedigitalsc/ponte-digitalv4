@@ -70,6 +70,7 @@ model Empresa {
   memoriasEmocionais        MemoriaEmocional[]
   respostasPerguntasAbertas RespostaPerguntaAberta[]
 
+  interacoesIa InteracaoIa[] // P107-C
   @@index([ativa])
   @@index([criadaEm])
   @@index([deletedAt])
@@ -109,6 +110,7 @@ model Usuario {
   anotacoes          Anotacao[]
   onboardingDecisoes OnboardingDecisao[]
 
+  interacoesIa InteracaoIa[] // P107-C
   @@index([empresaId])
   @@index([empresaId, ativo])
   @@index([empresaId, deletedAt])
@@ -817,6 +819,7 @@ model AcaoCognitiva {
   feedbacks      FeedbackAcao[]
   decisoesSinais DecisaoSinal[]
 
+  interacoesIa InteracaoIa[] // P107-C
   @@index([empresaId, status])
   @@index([empresaId, categoria])
   @@index([empresaId, criadaEm])
@@ -2009,4 +2012,41 @@ model RateLimit {
   @@id([chave, janela])
   @@index([expiraEm])
   @@map("rate_limits")
+}
+
+// P107-C — uma linha por geração da IA. Resposta ≠ recomendação ≠ decisão:
+// avaliação do empresário fica em `avaliacao`; recomendação/decisão em AcaoCognitiva.
+model InteracaoIa {
+  id               String    @id @default(cuid())
+  empresaId        String
+  usuarioId        String?
+  operacaoId       String // idempotência: repetir a mesma operação não gera de novo
+  sessaoId         String?
+  mensagemUsuario  String
+  resposta         String? // exatamente o texto exibido
+  estado           String    @default("INICIADA") // INICIADA | CONCLUIDA | INTERROMPIDA | FALHA_PROVEDOR | VAZIA
+  provedor         String
+  modelo           String?
+  versaoPrompt     String
+  referencias      Json? // quais informações da empresa entraram no prompt (nomes, não valores)
+  latenciaMs       Int?
+  primeiroTrechoMs Int?
+  tokensEntrada    Int?
+  tokensSaida      Int?
+  avaliacao        String    @default("NAO_AVALIADA") // NAO_AVALIADA | UTIL | NAO_UTIL
+  acaoCognitivaId  String?
+  criadoEm         DateTime  @default(now())
+  concluidoEm      DateTime?
+  expiraEm         DateTime
+  deletedAt        DateTime?
+
+  empresa      Empresa        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  usuario      Usuario?       @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  acaoCognitiva AcaoCognitiva? @relation(fields: [acaoCognitivaId], references: [id], onDelete: SetNull)
+
+  @@unique([empresaId, operacaoId])
+  @@index([empresaId, criadoEm])
+  @@index([estado, criadoEm])
+  @@index([expiraEm])
+  @@map("interacoes_ia")
 }

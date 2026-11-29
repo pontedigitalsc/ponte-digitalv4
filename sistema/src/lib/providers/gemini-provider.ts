@@ -37,6 +37,7 @@ export class GeminiStream implements AIStream {
 }
 
 export class GeminiProvider implements AIProvider {
+  readonly identificacao = { provedor: 'google', modelo: process.env.AI_MODEL ?? 'gemini-2.5-flash' }
   private client: GoogleGenerativeAI
 
   constructor(apiKey: string) {
@@ -50,7 +51,7 @@ export class GeminiProvider implements AIProvider {
       generationConfig: {
         maxOutputTokens: opts?.maxTokens ?? 1024,
       },
-    })
+    }, process.env.GEMINI_BASE_URL ? { baseUrl: process.env.GEMINI_BASE_URL } : undefined) // P107-C: só testes/proxy
 
     const contents = messages
       .filter((m) => m.role !== 'system')

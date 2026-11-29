@@ -9,7 +9,9 @@ import { getEmpresaDoUsuario } from '@/lib/auth'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { assistenteRequisicaoSchema } from '@/lib/validations'
 import { getAIProvider } from '@/lib/ai-provider'
-import { registrarResposta } from '@/engine/question-answer-engine'
+import { randomUUID } from 'node:crypto'
+import { iniciarInteracao, concluirInteracao, contarChamadasIaHoje } from '@/lib/interacao-ia'
+import { estadoFinal, operacaoValida, referenciasDoContexto, VERSAO_PROMPT_ASSISTENTE } from '@/lib/interacao-ia-regras'
 import { montarContinuidadeConversa, obterPerguntaVivaAtiva, listarMemoriasEmocionais } from '@/engine/relacao-engine'
 import { montarRaciocinioConselheiro, formatarRaciocinioParaPrompt } from '@/engine/conselheiro-engine'
 
@@ -297,8 +299,7 @@ function tentarResponderPorFormula(pergunta: string, contexto: ContextoEstrutura
 // ─── LIMITE DIÁRIO DE IA ─────────────────────────────────────────────────────
 // O plano limita quantas chamadas de modelo o assistente pode fazer por dia.
 // O curto-circuito por fórmula não consome o modelo e portanto não conta.
-// A contagem é feita nas respostas registradas: a rota grava cada chamada de
-// modelo com perguntaId prefixado por "assistente-ai:" — fórmula usa "assistente:".
+// P107-C — a contagem usa interacoes_ia (gravada antes da chamada ao modelo).
 
 async function assertLimiteIaDiario(empresaId: string, plano: Plano): Promise<void> {
   const limite = LIMITE_IA_DIARIO[plano]
@@ -307,13 +308,8 @@ async function assertLimiteIaDiario(empresaId: string, plano: Plano): Promise<vo
   const inicioDoDia = new Date()
   inicioDoDia.setHours(0, 0, 0, 0)
 
-  const usadosHoje = await prisma.respostasConversa.count({
-    where: {
-      empresaId,
-      criadaEm: { gte: inicioDoDia },
-      perguntaId: { startsWith: 'assistente-ai:' },
-    },
-  })
+  // P107-C — conta as interações gravadas ANTES de chamar o modelo (exato, sem corrida)
+  const usadosHoje = await contarChamadasIaHoje(empresaId)
 
   if (usadosHoje >= limite) {
     throw new PlanoError(
@@ -435,13 +431,16 @@ export async function POST(request: NextRequest) {
 
       const respostaFormula = tentarResponderPorFormula(perguntaUsuario, contexto)
       if (respostaFormula) {
-        void registrarResposta({
-          empresaId: usuario.empresaId,
-          perguntaId: `assistente:${Date.now()}`,
-          pergunta: perguntaUsuario.slice(0, 300),
-          valor: respostaFormula.slice(0, 500),
-          origem: 'ASSISTENTE_IA',
+        // P107-C — resposta determinística (sem modelo): registrada e marcada como 'formula'
+        const operacaoFormula = operacaoValida(request.headers.get('x-operacao-id')) ?? randomUUID()
+        const inicioFormula = await iniciarInteracao({
+          empresaId: usuario.empresaId, usuarioId: usuario.id, operacaoId: operacaoFormula,
+          mensagemUsuario: perguntaUsuario, provedor: 'formula', modelo: null,
+          versaoPrompt: VERSAO_PROMPT_ASSISTENTE, referencias: referenciasDoContexto(contexto as unknown as Record<string, unknown>),
         })
+        if (inicioFormula.tipo === 'nova') {
+          await concluirInteracao(usuario.empresaId, inicioFormula.id, { estado: 'CONCLUIDA', resposta: respostaFormula, latenciaMs: 0, primeiroTrechoMs: 0 })
+        }
 
         const encoder = new TextEncoder()
         const readable = new ReadableStream({
@@ -473,15 +472,49 @@ export async function POST(request: NextRequest) {
       contexto
     ).catch(() => null)
 
-    void registrarResposta({
+    // P107-C — registra a interação ANTES de chamar o modelo; a mesma operação
+    // repetida (retry do navegador) não gera de novo nem conta duas vezes.
+    const identificacao = provider.identificacao ?? { provedor: 'desconhecido', modelo: null }
+    const operacaoId = operacaoValida(request.headers.get('x-operacao-id')) ?? randomUUID()
+    const inicio = await iniciarInteracao({
       empresaId: usuario.empresaId,
-      perguntaId: `assistente-ai:${Date.now()}`,
-      pergunta: (ultimaMensagem?.content as string)?.slice(0, 300) ?? '',
-      valor: raciocinio
-        ? `[decisão importante: ${raciocinio.categoria} — conselheiro pensando junto]`
-        : '[resposta gerada por IA]',
-      origem: 'ASSISTENTE_IA',
+      usuarioId: usuario.id,
+      operacaoId,
+      sessaoId: operacaoValida(request.headers.get('x-sessao-id')),
+      mensagemUsuario: (ultimaMensagem?.content as string) ?? '',
+      provedor: identificacao.provedor,
+      modelo: identificacao.modelo,
+      versaoPrompt: VERSAO_PROMPT_ASSISTENTE,
+      referencias: referenciasDoContexto(contexto as unknown as Record<string, unknown>, {
+        conselheiro: raciocinio ? raciocinio.categoria : null,
+      }),
     })
+    if (inicio.tipo === 'em_andamento') {
+      return NextResponse.json({ error: 'Esta pergunta ainda está sendo respondida.' }, { status: 409 })
+    }
+    if (inicio.tipo === 'repetida_concluida') {
+      const enc = new TextEncoder()
+      return new Response(new ReadableStream({ start(c) {
+        c.enqueue(enc.encode(`0:${JSON.stringify(inicio.resposta)}\n`))
+        c.enqueue(enc.encode('d:{"finishReason":"stop"}\n'))
+        c.close()
+      } }), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Vercel-AI-Data-Stream': 'v1', 'X-Interacao': 'repetida' } })
+    }
+    const interacaoId = inicio.tipo === 'nova' ? inicio.id : null
+    const t0 = Date.now()
+    let primeiroTrechoMs: number | null = null
+    let textoExibido = ''
+    const sinais = { abriuStream: false, recebeuTexto: false, erroNoMeio: false, cancelado: false }
+    const finalizar = async () => {
+      if (!interacaoId) return
+      await concluirInteracao(usuario.empresaId, interacaoId, {
+        estado: estadoFinal(sinais), resposta: textoExibido, latenciaMs: Date.now() - t0, primeiroTrechoMs,
+      })
+    }
+    const exibir = (controller: ReadableStreamDefaultController<Uint8Array>, texto: string) => {
+      textoExibido += texto
+      enfileirarTexto(controller, texto)
+    }
 
     // A IA nunca simplesmente para. Mesmo que o provedor fique lento, falhe ou
     // devolva um stream vazio, a conversa continua de forma natural. O stream é
@@ -503,29 +536,40 @@ export async function POST(request: NextRequest) {
             30_000
           )
         } catch {
-          enfileirarTexto(controller, FALHA_GENTIL)
+          exibir(controller, FALHA_GENTIL)
           encerrarStream(controller)
+          await finalizar()
           return
         }
+        sinais.abriuStream = true
 
         try {
-          let recebeuAlgo = false
           for await (const chunk of aiStream) {
+            if (sinais.cancelado) break
             if (chunk.type === 'text' && chunk.text) {
-              recebeuAlgo = true
-              enfileirarTexto(controller, chunk.text)
+              if (primeiroTrechoMs === null) primeiroTrechoMs = Date.now() - t0
+              sinais.recebeuTexto = true
+              exibir(controller, chunk.text)
             }
           }
-          if (!recebeuAlgo) {
-            enfileirarTexto(controller, FALHA_GENTIL)
+          if (!sinais.recebeuTexto && !sinais.cancelado) {
+            exibir(controller, FALHA_GENTIL)
           }
-          encerrarStream(controller)
+          if (!sinais.cancelado) encerrarStream(controller)
         } catch {
-          try {
-            enfileirarTexto(controller, FALHA_GENTIL)
-            encerrarStream(controller)
-          } catch { /* stream já interrompido */ }
+          if (!sinais.cancelado) {
+            sinais.erroNoMeio = true
+            try {
+              exibir(controller, FALHA_GENTIL)
+              encerrarStream(controller)
+            } catch { /* stream já interrompido */ }
+          }
         }
+        await finalizar()
+      },
+      cancel() {
+        // o empresário fechou a tela ou cancelou: a resposta NÃO é concluída
+        sinais.cancelado = true
       },
     })
 
@@ -533,6 +577,7 @@ export async function POST(request: NextRequest) {
       headers: {
         'Content-Type':  'text/plain; charset=utf-8',
         'X-Vercel-AI-Data-Stream': 'v1',
+        ...(interacaoId ? {} : { 'X-Interacao-Persistida': 'nao' }),
       },
     })
   } catch (err) {

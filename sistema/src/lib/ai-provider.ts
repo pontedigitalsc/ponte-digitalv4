@@ -13,6 +13,8 @@ export interface AIStream {
 }
 
 export interface AIProvider {
+  /** P107-C — identificação gravada em cada interação (provedor e modelo). */
+  readonly identificacao?: { provedor: string; modelo: string | null }
   streamChat(messages: ChatMessage[], opts?: {
     system?: string
     maxTokens?: number
@@ -56,6 +58,7 @@ class GroqStream implements AIStream {
 }
 
 class GroqProvider implements AIProvider {
+  readonly identificacao = { provedor: 'groq', modelo: process.env.AI_MODEL ?? 'llama-3.3-70b-versatile' }
   private apiKey: string
   private baseUrl = 'https://api.groq.com/openai/v1'
 
@@ -109,6 +112,7 @@ class AnthropicStream implements AIStream {
 }
 
 class AnthropicProvider implements AIProvider {
+  readonly identificacao = { provedor: 'anthropic', modelo: process.env.AI_MODEL ?? 'claude-sonnet-4-6' }
   private client: any
 
   constructor(apiKey: string) {
@@ -131,6 +135,7 @@ class AnthropicProvider implements AIProvider {
 // ─── No-op Provider (fallback quando não há API key) ─────────
 
 class NoopProvider implements AIProvider {
+  readonly identificacao = { provedor: 'noop', modelo: null }
   async streamChat(): Promise<AIStream> {
     // Sem chave de provedor configurada, a IA não deve simplesmente parar
     // nem devolver um stream vazio. Lançar faz o handler seguir o caminho de

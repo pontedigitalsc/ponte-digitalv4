@@ -100,6 +100,7 @@ export function Chat({
   jornada?: JornadaResumida | null
   impacto?: ImpactoResumido | null
 }) {
+  const sessaoIdRef = useRef<string>(typeof crypto !== 'undefined' ? crypto.randomUUID() : '')
 
   const empresaConhecida = identidade?.empresaConhecida ?? false
   const temMemoria = contexto?.memoriaRecente && contexto.memoriaRecente.length > 0
@@ -188,9 +189,11 @@ export function Chat({
       // rota barra por plano insuficiente (402) ou limite diário (429) —
       // essas mensagens específicas chegam até aqui em vez de um texto
       // genérico fixo, e caem no catch abaixo como qualquer outro erro.
+      // P107-C — identifica a operação: repetir o envio não gera nem conta de novo
       const res = await apiFetchStream('/api/assistente', {
         method: 'POST',
         json: { mensagens: historico },
+        headers: { 'x-operacao-id': crypto.randomUUID(), 'x-sessao-id': sessaoIdRef.current },
       })
 
       // Lê o stream
