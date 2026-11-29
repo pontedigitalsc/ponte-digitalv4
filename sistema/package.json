@@ -15,7 +15,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "founder:provision": "node --experimental-strip-types scripts/provision-founder.ts",
-    "founder:plantar-fundacao": "node --experimental-strip-types scripts/plantar-fundacao.ts"
+    "founder:plantar-fundacao": "node --experimental-strip-types scripts/plantar-fundacao.ts",
+    "test:integracao": "node -e \"const p=process.cwd()+'/src/';process.env.JITI_ALIAS=JSON.stringify({'@/':p});require('child_process').execFileSync(process.execPath,['--import','jiti/register','--test','scripts/regressao/eventos-dead-letter.test.ts'],{stdio:'inherit'})\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.106.0",

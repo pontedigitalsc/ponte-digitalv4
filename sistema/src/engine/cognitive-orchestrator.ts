@@ -26,7 +26,7 @@ import {
 
 const log = createLogger('engine', 'orchestrator')
 
-const eventBusPublisher = criarEventPublisherPersistente()
+const eventBusPublisher = criarEventPublisherPersistente('orquestrador-cognitivo')
 const pipelineComparator = new PipelineComparator()
 
 async function registrarCicloSeguro(

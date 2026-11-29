@@ -89,6 +89,10 @@ export async function registrarInicioCiclo(
   await prisma.event.create({
     data: {
       eventType: EVENTOS_CICLO.CICLO_INICIADO,
+      // P106-E — registro de rastreio do ciclo (sem handlers): não fica "pendente"
+      status: 'PROCESSADO',
+      processadoEm: new Date(),
+      metadata: { origem: 'registro-ciclo-cognitivo' },
       aggregateId: empresaId,
       aggregateType: 'Empresa',
       tenantId: empresaId,
@@ -133,6 +137,10 @@ export async function registrarEtapaCiclo(
   await prisma.event.create({
     data: {
       eventType: EVENTOS_CICLO.CICLO_ETAPA,
+      // P106-E — registro de rastreio do ciclo (sem handlers): não fica "pendente"
+      status: 'PROCESSADO',
+      processadoEm: new Date(),
+      metadata: { origem: 'registro-ciclo-cognitivo' },
       aggregateId: empresaId,
       aggregateType: 'Empresa',
       tenantId: empresaId,
@@ -153,6 +161,10 @@ export async function registrarFinalizacaoCiclo(
   await prisma.event.create({
     data: {
       eventType: EVENTOS_CICLO.CICLO_FINALIZADO,
+      // P106-E — registro de rastreio do ciclo (sem handlers): não fica "pendente"
+      status: 'PROCESSADO',
+      processadoEm: new Date(),
+      metadata: { origem: 'registro-ciclo-cognitivo' },
       aggregateId: empresaId,
       aggregateType: 'Empresa',
       tenantId: empresaId,
@@ -178,6 +190,10 @@ export async function registrarFalhaCiclo(
   await prisma.event.create({
     data: {
       eventType: EVENTOS_CICLO.CICLO_FALHA,
+      // P106-E — registro de rastreio do ciclo (sem handlers): não fica "pendente"
+      status: 'PROCESSADO',
+      processadoEm: new Date(),
+      metadata: { origem: 'registro-ciclo-cognitivo' },
       aggregateId: empresaId,
       aggregateType: 'Empresa',
       tenantId: empresaId,

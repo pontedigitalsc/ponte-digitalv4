@@ -1,5 +1,5 @@
 import { ehEventoValido } from './event-catalog'
-import { EventoPonteDigital, MetadadosEvento, criarEvento, obterEventBus } from './cognitive-bus'
+import { EventoPonteDigital, MetadadosEvento, criarEvento, obterEventBus, type FalhaHandler } from './cognitive-bus'
 
 export interface PublicarParams<T = unknown> {
   eventType: string
@@ -22,9 +22,14 @@ export interface PublishResult {
 
 export interface EventPublisherConfig {
   salvarEvento?: SalvarEventoFn
+  origem?: string // P106-E — gravada em metadata.origem
 }
 
-export type SalvarEventoFn = (evento: EventoPonteDigital) => Promise<void>
+/** P106-E — status reflete a entrega real: PROCESSADO ou FALHA (com as falhas para a dead_letters). */
+export type SalvarEventoFn = (
+  evento: EventoPonteDigital,
+  entrega?: { status: 'PROCESSADO' | 'FALHA'; falhas: FalhaHandler[] }
+) => Promise<void>
 
 export class EventValidationError extends Error {
   constructor(
@@ -48,18 +53,21 @@ export class EventPublisherError extends Error {
 
 export class EventPublisher {
   private salvarEvento?: SalvarEventoFn
+  private origem?: string
 
   constructor(config: EventPublisherConfig = {}) {
     this.salvarEvento = config.salvarEvento
+    this.origem = config.origem
   }
 
   async publish<T>(params: PublicarParams<T>): Promise<PublishResult> {
     try {
       this.validar(params)
       const evento = this.construirEvento(params)
-      await obterEventBus().emit(evento)
+      const entrega = await obterEventBus().emit(evento)
+      const falhas = entrega?.falhas ?? []
       if (this.salvarEvento) {
-        await this.salvarEvento(evento)
+        await this.salvarEvento(evento, { status: falhas.length ? 'FALHA' : 'PROCESSADO', falhas })
       }
       return { success: true, eventId: evento.eventId, eventType: evento.eventType, persisted: !!this.salvarEvento }
     } catch (err) {
@@ -100,6 +108,7 @@ export class EventPublisher {
       tenantId: params.tenantId,
       correlationId: params.correlationId,
       causationId: params.causationId,
+      ...(this.origem ? { origem: this.origem } : {}),
     }
     return criarEvento(
       params.eventType,

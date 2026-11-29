@@ -8,7 +8,7 @@ import { criarEventPublisherPersistente } from '../event-store'
 import { createLogger } from '@/lib/logger'
 
 const log = createLogger('pipeline', 'diagnostico')
-const publisher = criarEventPublisherPersistente()
+const publisher = criarEventPublisherPersistente('pipeline-diagnostico')
 const monitor = new PipelineMonitor()
 
 export { monitor as pipelineMonitor }

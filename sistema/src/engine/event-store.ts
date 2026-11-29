@@ -67,6 +67,7 @@ export async function salvarEvento(params: SalvarEventoParams): Promise<EventoPe
       metadata: { ...evento.metadata },
       status,
       occurredAt: evento.occurredAt,
+      processadoEm: status === 'PROCESSADO' ? new Date() : null,
       tentativas: 0,
     },
   })
@@ -152,8 +153,29 @@ export async function contarEventos(tenantId: string): Promise<{ pendentes: numb
 }
 
 export function criarSalvarEventoFn(): SalvarEventoFn {
-  return async (evento: EventoPonteDigital) => {
-    await salvarEvento({ evento })
+  return async (evento, entrega) => {
+    await salvarEvento({ evento, status: entrega?.status ?? 'PENDENTE' })
+    // P106-E — cada handler que falhou vira um registro na dead_letters (antes: só log)
+    for (const falha of entrega?.falhas ?? []) {
+      await salvarDeadLetter({
+        entry: {
+          eventId: evento.eventId,
+          eventType: evento.eventType,
+          aggregateId: evento.aggregateId,
+          aggregateType: evento.aggregateType,
+          tenantId: evento.metadata.tenantId,
+          correlationId: evento.metadata.correlationId,
+          handlerName: falha.handlerName,
+          payload: evento.data,
+          errorName: falha.erro.name,
+          errorMessage: falha.erro.message.slice(0, 1000),
+          stack: falha.erro.stack?.slice(0, 4000),
+          occurredAt: evento.occurredAt,
+          failedAt: new Date(),
+          retryCount: 0,
+        },
+      })
+    }
   }
 }
 
@@ -163,8 +185,8 @@ export function criarSalvarDeadLetterFn(): SalvarDeadLetterFn {
   }
 }
 
-export function criarEventPublisherPersistente(): EventPublisher {
-  return new EventPublisher({ salvarEvento: criarSalvarEventoFn() })
+export function criarEventPublisherPersistente(origem = 'motor-cognitivo'): EventPublisher {
+  return new EventPublisher({ salvarEvento: criarSalvarEventoFn(), origem })
 }
 
 export function criarDeadLetterQueuePersistente(): DeadLetterQueue {
