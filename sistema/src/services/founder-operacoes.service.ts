@@ -1,4 +1,5 @@
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
+import { importarDaSolicitacaoFounder } from '@/lib/contexto-empresa'
 import { concessaoFounder, diasValidacaoFounder } from '@/lib/beneficio-founder'
 import { NotFoundError, BusinessRuleError, ConflictError } from '@/lib/app-errors'
 import { registrarAuditoriaPlataforma } from '@/lib/plataforma'
@@ -270,6 +271,9 @@ export async function ativarFounder(
     }
     throw err
   }
+
+  // P107-D — o que o empresário já informou no formulário entra no contexto (IMPORTADO)
+  await importarDaSolicitacaoFounder(empresa.id, solicitacao).catch(() => {})
 
   await registrarAuditoriaPlataforma({
     usuario,

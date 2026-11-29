@@ -11,9 +11,13 @@ import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { randomUUID, createHash } from 'crypto'
 import { prisma as prismaBase } from '@/lib/prisma'
 import { chaveIdempotencia } from './event-semantica'
+import { importarDoDiagnostico } from '@/lib/contexto-empresa'
+import { indexarRotulos, rotularResposta } from './rotulos-respostas'
+import { FLUXOS as FLUXOS_CONTEXTO } from './fluxos/primeira-conversa'
 import { EVENTOS_NEGOCIO, EVENTOS_COGNITIVOS, EVENTOS_ENTRADA, EVENTOS_SAIDA, EVENTOS_INTERACAO } from './event-catalog'
 
 /** O token do diagnóstico é segredo do visitante: na chave do evento vai só o hash. */
+const INDICE_ROTULOS_CONTEXTO = indexarRotulos(Object.values(FLUXOS_CONTEXTO).flatMap((f) => f.etapas))
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex').slice(0, 32)
 import { decidirContexto } from './cognitive-context-engine'
 import { calcularNivelAtivacao } from './founder-activation-engine'
@@ -252,6 +256,14 @@ export async function processarConversa(
       metadados: { interpretacoes },
     })
     acionamentos.push('memory:registrarNaMemoria')
+
+    // P107-D — reaproveita o diagnóstico no contexto estruturado (sem perguntar de novo)
+    await importarDoDiagnostico(
+      empresaId,
+      Object.fromEntries(Object.entries(respostas as Record<string, string | null>).map(([id, v]) => [id, v ? rotularResposta(INDICE_ROTULOS_CONTEXTO, id, v) : null])),
+      `conversa:${hashToken(token)}`
+    ).catch(() => {})
+    acionamentos.push('contexto:importarDoDiagnostico')
 
     await registrarEventoAtivacao(empresaId, 'IDENTIDADE_CRIADA', { identidadeId: identidade.id })
     await registrarEventoAtivacao(empresaId, 'DIAGNOSTICO_COMPLETO', {})

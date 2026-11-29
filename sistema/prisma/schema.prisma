@@ -71,6 +71,7 @@ model Empresa {
   respostasPerguntasAbertas RespostaPerguntaAberta[]
 
   interacoesIa InteracaoIa[] // P107-C
+  contexto ContextoEmpresa[] // P107-D
   @@index([ativa])
   @@index([criadaEm])
   @@index([deletedAt])
@@ -2049,4 +2050,26 @@ model InteracaoIa {
   @@index([estado, criadoEm])
   @@index([expiraEm])
   @@map("interacoes_ia")
+}
+
+// P107-D — contexto da empresa com proveniência. situacao: ATUAL | SUBSTITUIDO | CONTESTADO
+model ContextoEmpresa {
+  id              String    @id @default(cuid())
+  empresaId       String
+  chave           String
+  valor           String? // null = desconhecido (perguntado; a pessoa não sabe ou não quis informar)
+  origem          String // DECLARADO | IMPORTADO | INFERIDO
+  situacao        String    @default("ATUAL")
+  fonteTipo       String // diagnostico | solicitacao_founder | tela | assistente
+  fonteId         String?
+  confianca       Float? // só para INFERIDO
+  confirmadoEm    DateTime?
+  registradoPorId String?
+  registradoEm    DateTime  @default(now())
+  substituidoEm   DateTime?
+
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  @@index([empresaId, chave])
+  @@map("contexto_empresa")
 }
