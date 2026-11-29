@@ -8,8 +8,13 @@
 
 import type { TipoFeedbackAcao, CategoriaOutcome, CategoriaEvidencia, OrigemOutcome, ConfiancaEvidencia, OrigemAcao } from '@prisma/client'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
-import { randomUUID } from 'crypto'
-import { EVENTOS_NEGOCIO, EVENTOS_COGNITIVOS, EVENTOS_ENTRADA, EVENTOS_SAIDA } from './event-catalog'
+import { randomUUID, createHash } from 'crypto'
+import { prisma as prismaBase } from '@/lib/prisma'
+import { chaveIdempotencia } from './event-semantica'
+import { EVENTOS_NEGOCIO, EVENTOS_COGNITIVOS, EVENTOS_ENTRADA, EVENTOS_SAIDA, EVENTOS_INTERACAO } from './event-catalog'
+
+/** O token do diagnóstico é segredo do visitante: na chave do evento vai só o hash. */
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex').slice(0, 32)
 import { decidirContexto } from './cognitive-context-engine'
 import { calcularNivelAtivacao } from './founder-activation-engine'
 import { featureFlags } from './feature-flags'
@@ -156,13 +161,16 @@ export async function obterEstadoCognitivoCompleto(
       .catch((err) => log.error('Erro ao registrar PRIMEIRA_DECISAO_VISTA (obterEstadoCognitivoCompleto)', { error: err instanceof Error ? err : undefined }))
   }
 
+  // P107-B — ler o painel é INTERAÇÃO, não mudança de contexto: um registro por
+  // empresa por dia, sem snapshot do contexto, e sem disparar o pipeline.
   void eventBusPublisher.publish({
-    eventType: EVENTOS_SAIDA.CONTEXTO_ATUALIZADO,
+    eventType: EVENTOS_INTERACAO.PAINEL_CONSULTADO,
     aggregateId: empresaId,
     aggregateType: 'Empresa',
-    data: { contexto, decisaoId: decisao?.id },
+    data: { origem: 'leitura' },
     tenantId: empresaId,
     correlationId: randomUUID(),
+    idempotencyKey: chaveIdempotencia.painelConsultado(new Date()),
   })
 
   return {
@@ -192,6 +200,16 @@ export async function processarConversa(
   let cicloIniciado = false
   let diagnosticoCorrelationId = ''
 
+  // P107-B — trava atômica (UPDATE condicional): duplo clique, retry ou chamada
+  // concorrente não repetem identidade, memória nem eventos do diagnóstico.
+  const trava = await prismaBase.conversa.updateMany({
+    where: { token, processadaEm: null, deletedAt: null },
+    data: { processadaEm: new Date() },
+  })
+  if (trava.count === 0) {
+    return { sucesso: true, evento: 'CONVERSA_JA_PROCESSADA', empresaId, acionamentos: ['idempotencia:ja-processada'], erros: [] }
+  }
+
   try {
     const respostas = await obterRespostas(token)
     acionamentos.push('conversation:obterRespostas')
@@ -220,6 +238,7 @@ export async function processarConversa(
       data: { identidadeId: identidade.id },
       tenantId: empresaId,
       correlationId: randomUUID(),
+      idempotencyKey: chaveIdempotencia.identidadeCriada(empresaId),
     })
 
     await registrarHistoricoConversa(empresaId, identidade.id, respostas, interpretacoes)
@@ -257,6 +276,7 @@ export async function processarConversa(
       data: {},
       tenantId: empresaId,
       correlationId: diagnosticoCorrelationId,
+      idempotencyKey: chaveIdempotencia.diagnosticoConcluido(hashToken(token)),
     })
 
     const usarPipeline = featureFlags.isEnabled('useCognitivePipeline')
@@ -332,6 +352,8 @@ export async function processarConversa(
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     erros.push(msg)
+    // libera a trava para permitir nova tentativa (a operação não se completou)
+    await prismaBase.conversa.updateMany({ where: { token }, data: { processadaEm: null } }).catch(() => {})
     if (cicloIniciado) {
       await registrarCicloSeguro(
         () => registrarFalhaCiclo(empresaId, diagnosticoCorrelationId, 'processarConversa', msg),
@@ -592,6 +614,7 @@ export async function processarOutcome(
           data: { score: v.scoreConfianca },
           tenantId: empresaId,
           correlationId: randomUUID(),
+          idempotencyKey: chaveIdempotencia.conhecimentoPromovido(v.hipoteseId),
         })
       }
     }
@@ -630,14 +653,7 @@ export async function processarLogin(empresaId: string): Promise<{
   void registrarEventoAtivacao(empresaId, 'PRIMEIRA_DECISAO_VISTA', { origem: 'login' })
     .catch((err) => log.error('Erro ao registrar PRIMEIRA_DECISAO_VISTA (processarLogin)', { error: err instanceof Error ? err : undefined }))
 
-  void eventBusPublisher.publish({
-    eventType: EVENTOS_SAIDA.CONTEXTO_ATUALIZADO,
-    aggregateId: empresaId,
-    aggregateType: 'Empresa',
-    data: { origem: 'login' },
-    tenantId: empresaId,
-    correlationId: randomUUID(),
-  })
+  // P107-B — o login já registra a consulta via obterEstadoCognitivoCompleto (agregada por dia)
 
   return { estado, evento: 'LOGIN_PROCESSADO' }
 }
@@ -776,6 +792,7 @@ export async function executarRotinaDiaria(): Promise<{
       data: { totalEmpresas: empresas.length },
       tenantId: 'sistema',
       correlationId,
+      idempotencyKey: chaveIdempotencia.rotinaDiaria(new Date()),
     })
 
     for (const empresa of empresas) {
@@ -870,6 +887,7 @@ export async function executarRotinaSemanal(): Promise<{
       data: { totalEmpresas: empresas.length },
       tenantId: 'sistema',
       correlationId,
+      idempotencyKey: chaveIdempotencia.rotinaSemanal(new Date()),
     })
 
     for (const empresa of empresas) {
@@ -890,6 +908,7 @@ export async function executarRotinaSemanal(): Promise<{
               data: { score: v.scoreConfianca },
               tenantId: empresa.id,
               correlationId: randomUUID(),
+              idempotencyKey: chaveIdempotencia.conhecimentoPromovido(v.hipoteseId),
             })
           }
         }

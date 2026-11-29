@@ -979,6 +979,7 @@ model Conversa {
   criadaEm            DateTime  @default(now())
   atualizadaEm        DateTime  @updatedAt
   deletedAt           DateTime?
+  processadaEm DateTime? // P107-B — trava: processamento cognitivo do diagnóstico roda uma vez
 
   empresa Empresa? @relation(fields: [empresaId], references: [id], onDelete: Cascade)
 
@@ -1142,6 +1143,7 @@ enum EventStatus {
   PENDENTE
   PROCESSADO
   FALHA
+  SEM_HANDLER // P107-B — ninguém recebeu (antes contava como PROCESSADO)
 }
 
 model Event {
@@ -1161,6 +1163,9 @@ model Event {
   processadoEm  DateTime?
   tentativas    Int         @default(0)
   deletedAt     DateTime?
+  // P107-B — chave estável da operação (única por empresa; índice parcial na migration 016)
+  idempotencyKey String?
+  categoria      String? // DOMINIO | INTERACAO | OPERACIONAL
 
   empresa Empresa @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -1209,6 +1214,12 @@ model DeadLetter {
   failedAt      DateTime  @default(now())
   criadoEm      DateTime  @default(now())
   deletedAt     DateTime?
+  // P107-B — recuperação: PENDENTE → REPROCESSANDO → RECUPERADO | DESCARTADO (terminal)
+  status             String    @default("PENDENTE")
+  classeFalha        String? // TEMPORARIA | PERMANENTE
+  proximaTentativaEm DateTime?
+  resolvidoEm        DateTime?
+  ultimoErro         String?
 
   empresa Empresa @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -1216,6 +1227,7 @@ model DeadLetter {
   @@index([tenantId, correlationId])
   @@index([handlerName])
   @@index([criadoEm])
+  @@index([status, proximaTentativaEm])
   @@index([tenantId, deletedAt])
   @@map("dead_letters")
 }

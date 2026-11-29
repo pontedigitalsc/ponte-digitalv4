@@ -1,5 +1,6 @@
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
-import { EventPublisher, type SalvarEventoFn } from './event-publisher'
+import { EventPublisher, type SalvarEventoFn, type ReservarEventoFn } from './event-publisher'
+import { categoriaDoEvento, classificarFalha, proximaTentativaEm, resumirPayloadParaFalha } from './event-semantica'
 import { DeadLetterQueue, type SalvarDeadLetterFn } from './dead-letter-queue'
 import type { EventoPonteDigital } from './cognitive-bus'
 import type { DeadLetterEntry } from './dead-letter-queue'
@@ -152,13 +153,46 @@ export async function contarEventos(tenantId: string): Promise<{ pendentes: numb
   return { pendentes, processados, falhas }
 }
 
+// ─── P107-B — reserva idempotente + conclusão ─────────────────────────────
+function camposDoEvento(evento: EventoPonteDigital) {
+  return {
+    id: evento.eventId,
+    eventType: evento.eventType,
+    aggregateId: evento.aggregateId,
+    aggregateType: evento.aggregateType,
+    tenantId: evento.metadata.tenantId,
+    correlationId: evento.metadata.correlationId,
+    causationId: evento.metadata.causationId ?? null,
+    version: evento.version, // versão do FORMATO do evento (não é sequência do agregado)
+    payload: evento.data as Record<string, unknown>,
+    metadata: { ...evento.metadata },
+    occurredAt: evento.occurredAt,
+    categoria: categoriaDoEvento(evento.eventType),
+  }
+}
+
+/** INSERT ... ON CONFLICT DO NOTHING: o índice único (tenantId, idempotencyKey) decide. */
+export const reservarEvento: ReservarEventoFn = async (evento, idempotencyKey) => {
+  const r = await prisma.event.createMany({
+    data: [{ ...camposDoEvento(evento), status: 'PENDENTE', idempotencyKey: idempotencyKey ?? null, tentativas: 0 }],
+    skipDuplicates: true,
+  })
+  return r.count === 1
+}
+
 export function criarSalvarEventoFn(): SalvarEventoFn {
   return async (evento, entrega) => {
-    await salvarEvento({ evento, status: entrega?.status ?? 'PENDENTE' })
-    // P106-E — cada handler que falhou vira um registro na dead_letters (antes: só log)
+    const status = entrega?.status ?? 'PENDENTE'
+    // já reservado: só conclui (tenantId no filtro — guard multiempresa)
+    await prisma.event.updateMany({
+      where: { id: evento.eventId, tenantId: evento.metadata.tenantId },
+      data: { status, processadoEm: status === 'PROCESSADO' ? new Date() : null, tentativas: { increment: 1 } },
+    })
+    // P106-E/P107-B — cada handler que falhou vira dead letter, já classificada
     for (const falha of entrega?.falhas ?? []) {
-      await salvarDeadLetter({
-        entry: {
+      const classe = classificarFalha(falha.erro.name, falha.erro.message)
+      await prisma.deadLetter.create({
+        data: {
           eventId: evento.eventId,
           eventType: evento.eventType,
           aggregateId: evento.aggregateId,
@@ -166,13 +200,17 @@ export function criarSalvarEventoFn(): SalvarEventoFn {
           tenantId: evento.metadata.tenantId,
           correlationId: evento.metadata.correlationId,
           handlerName: falha.handlerName,
-          payload: evento.data,
+          payload: resumirPayloadParaFalha(evento.data) as Record<string, unknown>, // sem dados do negócio
           errorName: falha.erro.name,
           errorMessage: falha.erro.message.slice(0, 1000),
+          error: `${falha.erro.name}: ${falha.erro.message.slice(0, 500)}`,
           stack: falha.erro.stack?.slice(0, 4000),
+          tentativas: 0,
           occurredAt: evento.occurredAt,
           failedAt: new Date(),
-          retryCount: 0,
+          status: 'PENDENTE', // aguarda inspeção (permanente) ou nova tentativa (temporária)
+          classeFalha: classe,
+          proximaTentativaEm: proximaTentativaEm(classe, 0, new Date()),
         },
       })
     }
@@ -186,7 +224,7 @@ export function criarSalvarDeadLetterFn(): SalvarDeadLetterFn {
 }
 
 export function criarEventPublisherPersistente(origem = 'motor-cognitivo'): EventPublisher {
-  return new EventPublisher({ salvarEvento: criarSalvarEventoFn(), origem })
+  return new EventPublisher({ salvarEvento: criarSalvarEventoFn(), reservarEvento, origem })
 }
 
 export function criarDeadLetterQueuePersistente(): DeadLetterQueue {

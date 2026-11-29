@@ -1,4 +1,5 @@
 import type { EventoPonteDigital } from '../cognitive-bus'
+import { chaveIdempotencia } from '../event-semantica'
 import { EVENTOS_NEGOCIO, EVENTOS_SAIDA, EVENTOS_PIPELINE } from '../event-catalog'
 import { decidirContexto } from '../cognitive-context-engine'
 import { calcularNivelAtivacao } from '../founder-activation-engine'
@@ -40,6 +41,8 @@ export async function handlerDiagnosticoPipeline(
 
     await publisher.publish({
       eventType: EVENTOS_SAIDA.CONTEXTO_ATUALIZADO,
+      causationId: evento.eventId,
+      idempotencyKey: chaveIdempotencia.derivado(EVENTOS_SAIDA.CONTEXTO_ATUALIZADO, evento.eventId), // P107-B: um por causa
       aggregateId: tenantId,
       aggregateType: 'Empresa',
       data: { pipeline: true, contexto },
@@ -71,6 +74,8 @@ export async function handlerDiagnosticoPipeline(
 export async function handlerContextoPipeline(
   evento: EventoPonteDigital
 ): Promise<void> {
+  // P107-B — só reage ao contexto produzido pelo próprio pipeline do diagnóstico
+  if ((evento.data as { pipeline?: boolean } | null)?.pipeline !== true) return
   const startedAt = new Date()
   const inicio = startedAt.getTime()
   const { tenantId, correlationId } = evento.metadata
@@ -89,6 +94,8 @@ export async function handlerContextoPipeline(
 
     await publisher.publish({
       eventType: EVENTOS_PIPELINE.NIVEL_ATIVACAO_CALCULADO,
+      causationId: evento.eventId,
+      idempotencyKey: chaveIdempotencia.derivado(EVENTOS_PIPELINE.NIVEL_ATIVACAO_CALCULADO, evento.eventId), // P107-B: um por causa
       aggregateId: tenantId,
       aggregateType: 'Empresa',
       data: { pipeline: true, nivel },
@@ -139,6 +146,8 @@ export async function handlerNivelAtivacaoPipeline(
 
     await publisher.publish({
       eventType: EVENTOS_PIPELINE.HIPOTESE_INICIAL_GERADA,
+      causationId: evento.eventId,
+      idempotencyKey: chaveIdempotencia.derivado(EVENTOS_PIPELINE.HIPOTESE_INICIAL_GERADA, evento.eventId), // P107-B: um por causa
       aggregateId: tenantId,
       aggregateType: 'Empresa',
       data: { pipeline: true, temHipotese },

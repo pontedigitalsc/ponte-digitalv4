@@ -55,6 +55,12 @@ export class EventEmitterBus implements EventBus {
     this.emitter.on(eventType, handler)
   }
 
+  /** P107-B — localizar um handler pelo nome (reprocessamento de dead letter). */
+  handlerPorNome(eventType: string, nome: string): TipoHandlerEvento | null {
+    const lista = this.emitter.listeners(eventType) as TipoHandlerEvento[]
+    return lista.find((h) => h.name === nome) ?? null
+  }
+
   off<T>(eventType: string, handler: TipoHandlerEvento<T>): void {
     this.emitter.off(eventType, handler)
   }

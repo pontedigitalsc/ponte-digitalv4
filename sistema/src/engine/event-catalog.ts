@@ -75,7 +75,13 @@ export const EVENTOS_CICLO = {
   CICLO_FALHA: 'CicloCognitivoFalha',
 } as const
 
+// P107-B — interação agregada (substitui o ContextoAtualizado publicado em toda leitura)
+export const EVENTOS_INTERACAO = {
+  PAINEL_CONSULTADO: 'PainelConsultado',
+} as const
+
 export const EVENTOS = {
+  ...EVENTOS_INTERACAO,
   ...EVENTOS_NEGOCIO,
   ...EVENTOS_COGNITIVOS,
   ...EVENTOS_ENTRADA,

@@ -14,11 +14,15 @@ const publisher = criarEventPublisherPersistente('teste-p106')
 after(async () => { await prisma.$disconnect() })
 
 test('evento entregue sem erro fica PROCESSADO, com origem', async () => {
+  // P107-B: precisa haver ao menos um handler; sem nenhum, o status é SEM_HANDLER
+  async function handlerOk() {}
+  obterEventBus().on('ContextoAtualizado', handlerOk)
   const r = await publisher.publish({ eventType: 'ContextoAtualizado', aggregateId: TENANT, aggregateType: 'Empresa', data: { teste: true }, tenantId: TENANT, correlationId: randomUUID() })
   const ev = await prisma.event.findUniqueOrThrow({ where: { id: r.eventId! } })
   assert.equal(ev.status, 'PROCESSADO')
   assert.ok(ev.processadoEm)
   assert.equal((ev.metadata as { origem?: string }).origem, 'teste-p106')
+  obterEventBus().off('ContextoAtualizado', handlerOk)
 })
 
 test('handler que falha: evento FALHA e registro na dead_letters', async () => {

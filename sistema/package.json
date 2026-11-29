@@ -16,7 +16,8 @@
     "db:seed": "prisma db seed",
     "founder:provision": "node --experimental-strip-types scripts/provision-founder.ts",
     "founder:plantar-fundacao": "node --experimental-strip-types scripts/plantar-fundacao.ts",
-    "test:integracao": "node -e \"const p=process.cwd()+'/src/';process.env.JITI_ALIAS=JSON.stringify({'@/':p});require('child_process').execFileSync(process.execPath,['--import','jiti/register','--test','scripts/regressao/eventos-dead-letter.test.ts'],{stdio:'inherit'})\""
+    "test:integracao": "node -e \"const p=process.cwd()+'/src/';process.env.JITI_ALIAS=JSON.stringify({'@/':p});require('child_process').execFileSync(process.execPath,['--import','jiti/register','--test','--test-concurrency=1','scripts/regressao/eventos-dead-letter.test.ts','scripts/regressao/eventos-idempotencia.test.ts'],{stdio:'inherit'})\"",
+    "dlq": "node -e \"process.env.JITI_ALIAS=JSON.stringify({'@/':process.cwd()+'/src/'});require('child_process').execFileSync(process.execPath,['--import','jiti/register','scripts/dlq.ts',...process.argv.slice(1)],{stdio:'inherit'})\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.106.0",
