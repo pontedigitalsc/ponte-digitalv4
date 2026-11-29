@@ -10,6 +10,26 @@
 
 O backup do banco **não inclui arquivos do Storage** (a Ponte não usa Storage hoje).
 
+## O que um backup do banco protege — e o que não (P107)
+
+| Item | `pg_dump` do schema `public` | Como proteger o resto |
+|---|---|---|
+| Tabelas da aplicação (empresas, conversas, interacoes_ia, contexto_empresa, eventos…) | Sim | — |
+| Schema, índices, RLS ligado (`relrowsecurity`) | Sim | — |
+| Políticas e privilégios (GRANT/REVOKE) das tabelas | Sim, com `--no-owner` os donos mudam | Reaplicar 013 e rodar `verificar-rls.sql` |
+| Roles e senhas (`anon`, `authenticated`, roles próprias) | **Não** | Gerenciadas pelo Supabase |
+| Usuários do Supabase Auth (schema `auth`) | **Não** | Backup do projeto Supabase (plano Pro) ou `supabase db dump` do schema auth |
+| Storage (arquivos) | **Não** (não usado hoje) | — |
+| Configurações externas (Auth, SMTP, Data API, variáveis da Vercel) | **Não** | Anotar no `P106-PASSO-A-PASSO.md`; nunca guardar segredos em arquivo do repositório |
+
+Sem o schema `auth`, um banco restaurado tem empresas cujos usuários não conseguem entrar. A reconciliação (`scripts/reconciliar-cadastros.mjs`) mostra exatamente quais.
+
+## Objetivos de recuperação (fase de validação)
+
+- **RPO (perda máxima aceitável):** 24 h com backup diário (Pro); no plano Free, vale o último `pg_dump` manual. Antes de qualquer migration: backup imediato (RPO ≈ 0 para aquela mudança).
+- **RTO (tempo para voltar):** até 2 h, restaurando num projeto novo e apontando as variáveis.
+- **Proteção do arquivo:** contém dados de clientes. Pasta com acesso restrito, nunca no repositório nem em conversa; `sha256sum` anotado para conferir a integridade antes de restaurar.
+
 ## Rotina recomendada (sem custo adicional)
 
 Antes de **qualquer** migration em produção e, no mínimo, semanalmente:
