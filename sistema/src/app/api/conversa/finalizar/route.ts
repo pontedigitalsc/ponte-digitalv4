@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { validarAcessoConversa } from '@/lib/acesso-conversa'
 import { ipDoCliente } from '@/lib/ip-cliente'
 import { obterRespostas, vincularConversa } from '@/engine/conversation-engine'
@@ -42,10 +42,15 @@ export async function POST(request: NextRequest) {
     })
     if (!conversa) throw new BusinessRuleError('Conversa já finalizada')
 
-    await prismaSeguro.conversa.update({
-      where: { id: conversa.id },
+    // P108 — não finaliza com pergunta pendente (antes: Retrato com 1 resposta)
+    if (conversa.etapa) throw new BusinessRuleError('Ainda faltam perguntas nesta conversa.')
+    // P108 — transição atômica: duas finalizações simultâneas não passam juntas
+    // (antes, as duas duplicavam hipóteses, descobertas, memórias e perguntas vivas)
+    const transicao = await prismaSeguro.conversa.updateMany({
+      where: { id: conversa.id, concluida: false },
       data: { concluida: true },
     })
+    if (transicao.count === 0) throw new BusinessRuleError('Conversa já finalizada')
 
     const interpretacoes = await interpretarRespostas(respostas)
     // P70 — as hipóteses nascem das respostas e o Retrato é consequência delas.
@@ -65,51 +70,20 @@ export async function POST(request: NextRequest) {
     }
 
     if (empresaId) {
-      processarConversa(empresaId, token).catch(() => {
-        // Processamento cognitivo em background — falha não quebra o fluxo
-      })
-
-      // P49 — Pergunta Viva e Memória Emocional nascem da conversa
-      criarPerguntaVivaSeNecessario(empresaId, respostas).catch(() => {
-        // não interrompe a resposta
-      })
-      registrarMemoriasEmocionais(empresaId, respostas).catch(() => {
-        // não interrompe a resposta
-      })
-
-      // P57A — Retrato Estratégico nasce da primeira conversa; a Clareza Gerada
-      // é registrada como sinal de valor percebido (sem score artificial).
-      registrarClarezaGerada(empresaId, retratoEstrategico, respostas).catch(() => {
-        // registro é opcional — não interrompe a finalização
-      })
-
-      // P70 — hipóteses estratégicas gravadas como memória cognitiva e sinal
-      // de valor (para serem observadas, nunca rotular a empresa).
-      persistirHipoteses(empresaId, hipoteses, 1).catch(() => {
-        // registro é opcional — não interrompe a finalização
-      })
-
-      // P78 — descobertas P77 gravadas como memória para continuarem vivas:
-      // a sessão seguinte pode retomá-las, comparar evidência e ver evolução.
-      persistirDescobertas(empresaId, respostas, 1).catch(() => {
-        // registro é opcional — não interrompe a finalização
-      })
-
-      // P59 — se a clareza foi respondida antes da finalização (conversa
-      // anônima com conta recém-criada), garante o registro agora.
-      registrarClarezaDaConversa(token, empresaId).catch(() => {
-        // registro é opcional — não interrompe a finalização
-      })
-
-      // P64 — se o retorno foi respondido antes da finalização, registra agora.
-      registrarRetornoDaConversa(token, empresaId).catch(() => {
-        // registro é opcional — não interrompe a finalização
-      })
+      // P108 — after(): a Vercel mantém a função viva até as gravações terminarem
+      const eid = empresaId
+      after(() => Promise.allSettled([
+        processarConversa(eid, token),
+        criarPerguntaVivaSeNecessario(eid, respostas),
+        registrarMemoriasEmocionais(eid, respostas),
+        registrarClarezaGerada(eid, retratoEstrategico, respostas),
+        persistirHipoteses(eid, hipoteses, 1),
+        persistirDescobertas(eid, respostas, 1),
+        registrarClarezaDaConversa(token, eid),
+        registrarRetornoDaConversa(token, eid),
+      ]))
     }
 
-    // P52 — ETAPA 3: a Pergunta Aberta aparece quando a conversa termina
-    // naturalmente, se o segmento é compatível, se a empresa ainda não
-    // respondeu e se existe contexto (empresa identificada).
     let perguntaAberta: { id: string; pergunta: string; beneficio: string } | null = null
     if (empresaId) {
       try {

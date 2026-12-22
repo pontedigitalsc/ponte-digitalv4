@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     // P107-A — conversa vinculada só pela própria empresa, logada
     await validarAcessoConversa(token, await requireUserApi().catch(() => null))
 
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
     const parsed = schema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json({ error: 'Dados inválidos' }, { status: 422 })

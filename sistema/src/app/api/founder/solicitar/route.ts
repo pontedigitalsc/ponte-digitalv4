@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     const ip = ipDoCliente(request.headers)
     await assertRateLimit(`founder-solicitacao:${ip}`, 'FOUNDER_SOLICITACAO')
 
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
     const parsed = founderSolicitacaoSchema.safeParse(body)
 
     if (!parsed.success) {
@@ -55,21 +55,37 @@ export async function POST(request: NextRequest) {
     // Usuário autenticado (opcional): vincula a solicitação à identidade.
     const usuario = await getCurrentUser().catch(() => null)
 
-    const solicitacao = await prisma.solicitacaoFounder.create({
-      data: {
-        nomeEmpresa: dados.nomeEmpresa,
-        responsavel: dados.responsavel,
-        segmento: dados.segmento,
-        cidadeRegiao: dados.cidadeRegiao,
-        equipe: dados.equipe ?? null,
-        oQueEmpresaFaz: dados.oQueEmpresaFaz,
-        principalDesafio: dados.principalDesafio,
-        gostariaEnxergar: dados.gostariaEnxergar,
-        motivacao: dados.motivacao,
-        status: 'PENDING',
-        origem: 'SITE',
-        usuarioId: usuario?.id ?? null,
-      },
+    // P108 — clique duplo/reenvio (inclusive simultâneo): o mesmo pedido em 10 min
+    // devolve o já registrado. Lock transacional por pedido serializa os envios.
+    const chavePedido = `founder:${dados.nomeEmpresa.trim().toLowerCase()}|${dados.responsavel.trim().toLowerCase()}`
+    const solicitacao = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${chavePedido}))`
+      const repetida = await tx.solicitacaoFounder.findFirst({
+        where: {
+          nomeEmpresa: { equals: dados.nomeEmpresa.trim(), mode: 'insensitive' },
+          responsavel: { equals: dados.responsavel.trim(), mode: 'insensitive' },
+          status: 'PENDING',
+          deletedAt: null,
+          criadoEm: { gte: new Date(Date.now() - 10 * 60_000) },
+        },
+      })
+      if (repetida) return repetida
+      return tx.solicitacaoFounder.create({
+        data: {
+          nomeEmpresa: dados.nomeEmpresa,
+          responsavel: dados.responsavel,
+          segmento: dados.segmento,
+          cidadeRegiao: dados.cidadeRegiao,
+          equipe: dados.equipe ?? null,
+          oQueEmpresaFaz: dados.oQueEmpresaFaz,
+          principalDesafio: dados.principalDesafio,
+          gostariaEnxergar: dados.gostariaEnxergar,
+          motivacao: dados.motivacao,
+          status: 'PENDING',
+          origem: 'SITE',
+          usuarioId: usuario?.id ?? null,
+        },
+      })
     })
 
     const resumo = montarResumoWhatsApp(dados)

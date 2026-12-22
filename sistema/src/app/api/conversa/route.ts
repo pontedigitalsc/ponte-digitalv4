@@ -64,6 +64,9 @@ export async function GET(request: NextRequest) {
       novoToken = true
     }
 
+    // P108 — GET também limitado: sem cookie, cada chamada criava uma conversa no banco
+    await assertRateLimit(`conversa:${ipDoCliente(request.headers)}`, 'CONVERSA')
+
     const usuario = await requireUserApi().catch(() => null)
     await validarAcessoConversa(token, usuario)
     const estado = await obterEstado(token)
@@ -99,7 +102,6 @@ export async function GET(request: NextRequest) {
         const retorno = await obterRetornoDisponivel(token).catch(() => null)
 
         jsonResponse = NextResponse.json({
-          token,
           concluida: true,
           retomando: true,
           interpretacoes,
@@ -115,7 +117,6 @@ export async function GET(request: NextRequest) {
         const primeira = fluxo?.etapas[0] ?? null
 
         jsonResponse = NextResponse.json({
-          token,
           perguntaAtual: primeira,
           progresso: { blocoAtual: 1, totalBlocos: BLOCOS_ORDEM.length, etapaNoBloco: 1, totalEtapasNoBloco: 1, percentual: 0 },
           concluida: false,
@@ -125,7 +126,6 @@ export async function GET(request: NextRequest) {
       }
     } else if (estado) {
       jsonResponse = NextResponse.json({
-        token,
         ...estado,
         memoria,
       })
@@ -137,7 +137,6 @@ export async function GET(request: NextRequest) {
       const primeira = fluxo?.etapas[0] ?? null
 
       jsonResponse = NextResponse.json({
-        token,
         perguntaAtual: primeira,
         progresso: { blocoAtual: 1, totalBlocos: BLOCOS_ORDEM.length, etapaNoBloco: 1, totalEtapasNoBloco: 1, percentual: 0 },
         concluida: false,
@@ -176,7 +175,7 @@ export async function POST(request: NextRequest) {
     }
     await validarAcessoConversa(token, usuario)
 
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
     const validacao = conversaRespostaSchema.safeParse(body)
 
     if (!validacao.success) {

@@ -1,4 +1,5 @@
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
+import { validarResposta } from './conversa-regras'
 import { FLUXOS } from '@/engine/fluxos/primeira-conversa'
 import { montarRitmoCognitivo } from '@/engine/reacoes'
 import { registrarEvidencia } from '@/engine/evidence-engine'
@@ -154,8 +155,12 @@ export async function responder(
   const fluxo = FLUXOS[conversa.fluxo]
   if (!fluxo) throw new NotFoundError('Fluxo não encontrado')
 
+  // P108 — só a pergunta pendente, com opção válida (antes: qualquer chave/valor era gravado)
+  const validacao = validarResposta(conversa.etapa ?? null, perguntaId, fluxo.etapas.find((e) => e.id === perguntaId) ?? null, valor)
+  if (!validacao.ok) throw new BusinessRuleError(validacao.motivo)
+
   const respostasAtuais = (conversa.respostas as Record<string, string | null>) ?? {}
-  respostasAtuais[perguntaId] = valor
+  respostasAtuais[perguntaId] = validacao.valor
 
   const etapaIndex = fluxo.etapas.findIndex((e) => e.id === perguntaId)
 
