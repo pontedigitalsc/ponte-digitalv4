@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { podeMudarExecucao, type Decisao, type StatusAcao } from '@/lib/livro-decisoes-regras'
+import { registrarResultadoDaAcao } from '@/lib/livro-decisoes'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { requireUserApi } from '@/lib/authorize'
 import { handleApiError } from '@/lib/api-error'
@@ -33,13 +35,24 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: 'Decisão não encontrada' }, { status: 404 })
     }
 
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
     const parsed = atualizarSchema.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json({ error: 'Dados inválidos' }, { status: 422 })
     }
 
     const { status, aconteceu, aprendemos, ajudou } = parsed.data
+
+    // P108 — Livro de Decisões: recomendação recusada não executa; executar sem
+    // ter decidido registra a decisão como ACEITA (o ato de executar é a decisão).
+    const veredito = podeMudarExecucao({ decisao: (existente.decisao as Decisao | null) ?? null, status: existente.status as StatusAcao }, status)
+    if (!veredito.ok) return NextResponse.json({ error: veredito.motivo }, { status: 422 })
+    if (veredito.decisaoImplicita) {
+      await prisma.acaoCognitiva.updateMany({
+        where: { id, empresaId: usuario.empresaId, decisao: null },
+        data: { decisao: veredito.decisaoImplicita, decididaEm: new Date(), decididaPorId: usuario.id, motivoDecisao: 'registrada ao iniciar a execução' },
+      })
+    }
 
     const resultado: Prisma.InputJsonValue = {
       aconteceu: aconteceu || null,
@@ -70,6 +83,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // de criar uma linha órfã de FeedbackAcao que só alimentava contadores.
     if (ajudou) {
       await processarFeedback(usuario.empresaId, id, ajudou, aprendemos || undefined)
+    }
+
+    // P108 — o que aconteceu vira Resultado ligado à ação (relatado = CONFIRMADA)
+    if (aconteceu) {
+      await registrarResultadoDaAcao(usuario.empresaId, id, aconteceu)
     }
 
     if (status === 'CONCLUIDA') {

@@ -1,7 +1,7 @@
 # ADR-039: Livro de Decisões — arquitetura mínima sobre as estruturas existentes
 
 **Data:** 2026-11-29
-**Status:** Proposta (P107-E) — nenhuma tabela nova criada; implementação depende de aprovação
+**Status:** Aceita pela fundadora em 22/12/2026; implementada na P108 (migration 019) — sem tabela nova
 
 ## Contexto
 

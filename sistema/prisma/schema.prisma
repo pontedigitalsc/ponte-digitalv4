@@ -112,6 +112,7 @@ model Usuario {
   onboardingDecisoes OnboardingDecisao[]
 
   interacoesIa InteracaoIa[] // P107-C
+  decisoesTomadas AcaoCognitiva[] @relation("DecisoesTomadas") // P108
   @@index([empresaId])
   @@index([empresaId, ativo])
   @@index([empresaId, deletedAt])
@@ -812,6 +813,11 @@ model AcaoCognitiva {
   impactoEsperado   Json?
   resultado         Json?
   evidenciaGeradaId String?
+  // P108 — Livro de Decisões: a decisão humana (≠ recomendação ≠ execução)
+  decisao       String? // null = recomendada | ACEITA | ADAPTADA | RECUSADA
+  decididaEm    DateTime?
+  decididaPorId String?
+  motivoDecisao String?
   criadaEm          DateTime           @default(now())
   atualizadaEm      DateTime           @updatedAt
   deletedAt         DateTime?
@@ -821,6 +827,8 @@ model AcaoCognitiva {
   decisoesSinais DecisaoSinal[]
 
   interacoesIa InteracaoIa[] // P107-C
+  resultados   Outcome[] // P108
+  decididaPor  Usuario?  @relation("DecisoesTomadas", fields: [decididaPorId], references: [id], onDelete: SetNull)
   @@index([empresaId, status])
   @@index([empresaId, categoria])
   @@index([empresaId, criadaEm])
@@ -891,8 +899,14 @@ model Outcome {
   criadoEm      DateTime           @default(now())
   atualizadoEm  DateTime           @updatedAt
   deletedAt     DateTime?
+  // P108 — resultado ligado à ação; resultado observado não prova causa
+  acaoCognitivaId String?
+  atribuicao      String  @default("SUGERIDA") // SUGERIDA pelo sistema | CONFIRMADA pelo empresário
 
   empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  acaoCognitiva AcaoCognitiva? @relation(fields: [acaoCognitivaId], references: [id], onDelete: SetNull)
+
+  @@index([acaoCognitivaId])
 
   @@index([empresaId, categoria])
   @@index([empresaId, criadoEm])
