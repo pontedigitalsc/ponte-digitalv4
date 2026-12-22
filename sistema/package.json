@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
+    "test": "node -e \"process.env.JITI_ALIAS=JSON.stringify({'@/':process.cwd()+'/src/'});const g=require('child_process').execSync('find src -name \\\\'*.test.ts\\\\'').toString().trim().split('\\\\n');require('child_process').execFileSync(process.execPath,['--import','jiti/register','--test',...g],{stdio:'inherit'})\"",
     "test:plataforma": "node --experimental-strip-types --test src/lib/permissao-plataforma.test.ts",
     "db:generate": "prisma generate",
     "db:deploy": "prisma migrate deploy",

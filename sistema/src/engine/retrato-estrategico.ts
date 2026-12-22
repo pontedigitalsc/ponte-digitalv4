@@ -1,4 +1,5 @@
 import { prismaSeguro } from '@/lib/prisma-tenant-safe'
+import { detectarContradicoes } from './sinais-diagnostico'
 import type { Interpretacoes } from '@/engine/tipos'
 import type { HipoteseEstrategica } from '@/engine/hipoteses-estrategicas'
 import { gerarLeituraCognitiva } from '@/engine/hipoteses-estrategicas'
@@ -41,6 +42,8 @@ export interface RetratoEstrategico {
   aviso: string
   // P73 — uma frase que o empresário queira guardar (destaque do Retrato).
   frase?: string | null
+  // P108 — respostas que não combinam: a Ponte pergunta antes de concluir.
+  pontosParaConfirmar?: { texto: string; pergunta: string }[]
 }
 
 type Respostas = Record<string, string | null>
@@ -248,6 +251,7 @@ export function gerarRetratoEstrategico(
   return {
     titulo: 'O que eu descobri sobre a sua empresa',
     frase: descobertas.fraseTransformadora ?? leitura.frase,
+    pontosParaConfirmar: detectarContradicoes(respostas).map(({ texto, pergunta }) => ({ texto, pergunta })),
     secoes: [
       {
         numero: 1,

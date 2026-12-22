@@ -25,6 +25,10 @@ export interface HipoteseEstrategica {
   pontoCego: string
 }
 
+import { pontuar, respondeuPorOpcoes, forcaPorPontos, codigo, MINIMO_PARA_HIPOTESE, type IdHipotese } from './sinais-diagnostico'
+import { indexarRotulos, rotularResposta } from './rotulos-respostas'
+import { FLUXOS } from './fluxos/primeira-conversa'
+
 type Respostas = Record<string, string | null>
 
 function r(respostas: Respostas, id: string): string | null {
@@ -222,6 +226,25 @@ export function gerarHipoteses(respostas: Respostas): HipoteseEstrategica[] {
     hipoteseFinanceira(respostas),
     hipoteseEnergia(respostas),
   ].filter((h): h is HipoteseEstrategica => h !== null)
+
+  // P108 — diagnóstico atual (respostas por opção): força pelos SINAIS de cada
+  // opção escolhida; hipótese sem sinal suficiente não é afirmada.
+  if (respondeuPorOpcoes(respostas)) {
+    const porId = new Map(candidatas.map((h) => [h.id, h]))
+    porId.set('estrutura_equipe', HIPOTESE_EQUIPE)
+    porId.set('margem_rentabilidade', HIPOTESE_MARGEM)
+    const pontuadas: { h: HipoteseEstrategica; pontos: number }[] = []
+    for (const [id, h] of porId) {
+      const { pontos, evidencias } = pontuar(id as IdHipotese, respostas)
+      if (pontos < MINIMO_PARA_HIPOTESE) continue
+      const forca = forcaPorPontos(pontos)
+      pontuadas.push({
+        pontos,
+        h: { ...h, forca, confianca: confiancaPorForca(forca), evidencia: evidenciaEmPalavras(respostas, evidencias) ?? h.evidencia },
+      })
+    }
+    return pontuadas.sort((a, b) => b.pontos - a.pontos).map((x) => x.h)
+  }
 
   // Mesmo nome de hipótese não se repete; ordena por força (mais sustentada primeiro).
   return [...candidatas].sort((a, b) => b.forca - a.forca)
@@ -595,4 +618,42 @@ export async function persistirHipoteses(
   await registrarSinalValor(empresaId, 'DECIDIU_APOS_RECOMENDACAO', 'PRIMEIRA_SESSAO_ESTRATEGICA', {
     hipoteses: hipoteses.map((h) => ({ id: h.id, rotulo: h.rotulo, forca: h.forca, confianca: h.confianca })),
   } as unknown as import('@prisma/client').Prisma.InputJsonValue).catch(() => undefined)
+}
+
+// ─── P108 — hipóteses que faltavam e evidência nas palavras do empresário ───
+const INDICE_ROTULOS_HIPOTESES = indexarRotulos(Object.values(FLUXOS).flatMap((f) => f.etapas))
+
+/** O FATO é o que ele escolheu (citado); a hipótese é a leitura da Ponte. */
+function evidenciaEmPalavras(respostas: Respostas, perguntas: string[]): string | null {
+  const citacoes = perguntas.slice(0, 2)
+    .map((p) => respostas[p] ? rotularResposta(INDICE_ROTULOS_HIPOTESES, p, codigo(respostas[p]) ?? '') : null)
+    .filter((x): x is string => !!x)
+  if (!citacoes.length) return null
+  return `Você respondeu: ${citacoes.map((c) => `“${c}”`).join(' e ')}.`
+}
+
+const HIPOTESE_EQUIPE: HipoteseEstrategica = {
+  id: 'estrutura_equipe',
+  rotulo: 'A equipe ainda não carrega a empresa',
+  texto: 'Parte do que trava a empresa parece estar em quem toca cada área — a equipe ainda não está formada ou organizada para decidir sem você.',
+  evidencia: '',
+  forca: 1,
+  confianca: 'BAIXA',
+  prioridade: 'Definir quem é responsável por cada área — mesmo numa equipe pequena, saber “quem decide o quê” reduz o que volta para você.',
+  decisao: 'Se eu estivesse no seu lugar, observaria quais assuntos da equipe chegaram até você na próxima semana e escolheria um para deixar com outra pessoa decidir.',
+  pergunta: 'Se uma pessoa da equipe pudesse decidir sozinha uma coisa que hoje passa por você, qual seria?',
+  pontoCego: 'O que talvez você ainda não esteja percebendo: contratar mais gente não resolve se ninguém além de você pode decidir. Equipe que só executa aumenta o seu trabalho, não diminui.',
+}
+
+const HIPOTESE_MARGEM: HipoteseEstrategica = {
+  id: 'margem_rentabilidade',
+  rotulo: 'Vender mais não está virando ganhar mais',
+  texto: 'O esforço e o movimento da empresa parecem maiores do que o que sobra no fim — o desafio parece estar na margem, não só nas vendas.',
+  evidencia: '',
+  forca: 1,
+  confianca: 'BAIXA',
+  prioridade: 'Entender quanto sobra de cada venda — descobrir quais produtos, serviços ou clientes dão lucro de verdade antes de buscar vender mais.',
+  decisao: 'Se eu estivesse no seu lugar, escolheria os três itens que mais vendem e observaria, um por um, quanto sobra de cada depois de pagar o que custam.',
+  pergunta: 'Se você tivesse que parar de vender um produto ou serviço amanhã, qual faria menos falta no lucro — e por quê?',
+  pontoCego: 'O que talvez você ainda não esteja percebendo: crescer em vendas com margem baixa aumenta o trabalho mais rápido do que o resultado. Às vezes vender menos, com preço certo, sobra mais.',
 }
