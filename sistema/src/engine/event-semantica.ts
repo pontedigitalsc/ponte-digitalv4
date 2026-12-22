@@ -17,6 +17,7 @@ const OPERACIONAIS = new Set([
   'CicloCognitivoIniciado', 'CicloCognitivoEtapa', 'CicloCognitivoFinalizado', 'CicloCognitivoFalha',
   'NivelAtivacaoCalculado', 'HipoteseInicialGerada', 'RotinaDiariaIniciada', 'RotinaSemanalIniciada',
   'DadosSincronizados',
+  'ContextoAtualizado', // P108 — hoje só o pipeline publica: etapa técnica, não fato do negócio
 ])
 const INTERACOES = new Set(['PainelConsultado', 'ConversaIniciada', 'ComandoExplicito'])
 

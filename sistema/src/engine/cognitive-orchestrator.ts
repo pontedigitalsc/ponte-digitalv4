@@ -499,6 +499,7 @@ export async function processarAcao(
         aggregateId: acao.id,
         aggregateType: 'AcaoCognitiva',
         data: { decisaoId: decisao.id, titulo: acao.titulo },
+        idempotencyKey: `acao-criada:${acao.id}`, // P108
         tenantId: empresaId,
         correlationId: randomUUID(),
       })
@@ -550,6 +551,7 @@ export async function processarFeedback(
         aggregateId: acaoId,
         aggregateType: 'FeedbackAcao',
         data: { tipo, feedbackId: feedback.id },
+      idempotencyKey: `feedback:${feedback.id}`, // P108
         tenantId: empresaId,
         correlationId: randomUUID(),
       })
@@ -598,6 +600,7 @@ export async function processarOutcome(
       aggregateId: outcome.id,
       aggregateType: 'Outcome',
       data: { categoria: dados.categoria, descricao: dados.descricao },
+      idempotencyKey: `resultado:${outcome.id}`, // P108
       tenantId: empresaId,
       correlationId: randomUUID(),
     })

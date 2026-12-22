@@ -93,6 +93,7 @@ export async function registrarInicioCiclo(
       status: 'PROCESSADO',
       processadoEm: new Date(),
       metadata: { origem: 'registro-ciclo-cognitivo' },
+      categoria: 'OPERACIONAL', // P108
       aggregateId: empresaId,
       aggregateType: 'Empresa',
       tenantId: empresaId,
@@ -141,6 +142,7 @@ export async function registrarEtapaCiclo(
       status: 'PROCESSADO',
       processadoEm: new Date(),
       metadata: { origem: 'registro-ciclo-cognitivo' },
+      categoria: 'OPERACIONAL', // P108
       aggregateId: empresaId,
       aggregateType: 'Empresa',
       tenantId: empresaId,
@@ -165,6 +167,7 @@ export async function registrarFinalizacaoCiclo(
       status: 'PROCESSADO',
       processadoEm: new Date(),
       metadata: { origem: 'registro-ciclo-cognitivo' },
+      categoria: 'OPERACIONAL', // P108
       aggregateId: empresaId,
       aggregateType: 'Empresa',
       tenantId: empresaId,
@@ -194,6 +197,7 @@ export async function registrarFalhaCiclo(
       status: 'PROCESSADO',
       processadoEm: new Date(),
       metadata: { origem: 'registro-ciclo-cognitivo' },
+      categoria: 'OPERACIONAL', // P108
       aggregateId: empresaId,
       aggregateType: 'Empresa',
       tenantId: empresaId,
