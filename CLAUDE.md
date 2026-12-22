@@ -1,5 +1,16 @@
 @AGENTS.md
 
+## Estado técnico — P108 (22/12/2026)
+
+Decisões da fundadora: Gemini gratuito durante a validação; Livro de Decisões aprovado (ADR-039, migration 019);
+publicação pelo caminho do **hotfix** (sem staging completo); GitHub depois, em branch nova.
+
+- Hotfix `p106/hotfix-autenticacao` (sem migrations/schema/dependências): identidade, rotas públicas do diagnóstico
+  (`conversa-regras.ts`, finalização atômica, Founder sem duplicar), guard de eventos da P105, motor por sinais, rota de decisões.
+- Release `p106/integracao` = hotfix + migrations 013–019; `p108/release-sobre-hotfix` = mesma árvore, por cima do hotfix.
+- Motor: `sinais-diagnostico.ts` (pesos por opção, 7 hipóteses, contradições); avaliação `scripts/avaliacao/cenarios-sinteticos.ts` 11/11.
+- Testes: `npm test` (116, via jiti), `npm run test:integracao` (18), regressões em `scripts/regressao/` (5 suítes).
+
 ## Estado técnico — P107 "Operação Alicerce" (atualizado em 29/11/2026)
 
 Nada está em produção nem em staging (sem acesso). Branches locais: `p106/integracao` (release) e `p106/hotfix-autenticacao` (hotfix isolado, sem migrations).
