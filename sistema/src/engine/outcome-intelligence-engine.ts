@@ -87,7 +87,7 @@ export async function atualizarOutcome(
   if (!outcome) throw new NotFoundError('Outcome não encontrado')
 
   return prisma.outcome.update({
-    where: { id },
+    where: { id, empresaId }, // P108: o guard bloqueava
     data: {
       ...(dados.descricao !== undefined ? { descricao: dados.descricao } : {}),
       ...(dados.detalhes !== undefined ? { detalhes: dados.detalhes } : {}),

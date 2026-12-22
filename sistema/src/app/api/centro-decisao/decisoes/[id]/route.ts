@@ -60,7 +60,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     const decisao = await prisma.acaoCognitiva.update({
-      where: { id },
+      where: { id, empresaId: usuario.empresaId }, // P108: o guard bloqueava (sempre 500)
       data: {
         status,
         resultado: (existente.resultado ?? {}) as Prisma.InputJsonValue,
@@ -69,7 +69,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     // junta o resultado novo com o que já existia
     await prisma.acaoCognitiva.update({
-      where: { id },
+      where: { id, empresaId: usuario.empresaId }, // P108: o guard bloqueava (sempre 500)
       data: {
         resultado: {
           ...((decisao.resultado ?? {}) as Record<string, unknown>),

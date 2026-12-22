@@ -62,7 +62,7 @@ export async function atualizarEstadoHipotese(
   if (!hipotese) throw new NotFoundError('Hipótese não encontrada')
 
   const atualizada = await prisma.hipotese.update({
-    where: { id },
+    where: { id, empresaId }, // P108: o guard bloqueava
     data: { estado, ...(confianca ? { confianca } : {}) },
   })
 
