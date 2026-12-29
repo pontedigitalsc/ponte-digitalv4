@@ -4,6 +4,8 @@ import type { Interpretacoes } from '@/engine/tipos'
 import type { HipoteseEstrategica } from '@/engine/hipoteses-estrategicas'
 import { gerarLeituraCognitiva } from '@/engine/hipoteses-estrategicas'
 import { gerarDescobertas } from '@/engine/motor-descobertas'
+import { FLUXOS } from '@/engine/fluxos/primeira-conversa'
+import { indexarRotulos, rotularResposta } from '@/engine/rotulos-respostas'
 import type { Prisma } from '@prisma/client'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -52,10 +54,17 @@ function r(respostas: Respostas, id: string): string | null {
   return respostas[id]?.trim() || null
 }
 
+// P109 — a citação mostra a frase que o empresário escolheu, nunca o código interno.
+const INDICE_ROTULOS = indexarRotulos(Object.values(FLUXOS).flatMap((f) => f.etapas))
+function citar(respostas: Respostas, id: string): string | null {
+  const v = r(respostas, id)
+  return v ? rotularResposta(INDICE_ROTULOS, id, v) : null
+}
+
 // ─── 1. A hipótese inicial (do primeiro lugar por onde a conversa começou) ───
 function capituloHipoteseInicial(respostas: Respostas): string {
-  const momento = r(respostas, 'empresa.momento')
-  const energia = r(respostas, 'rotina.energia')
+  const momento = citar(respostas, 'empresa.momento')
+  const energia = citar(respostas, 'rotina.energia')
 
   const primeira = momento ?? energia
   if (!primeira) {
@@ -130,8 +139,8 @@ function ehConversaFounder(respostas: Respostas): boolean {
 }
 
 function capituloHipoteseInicialFounder(respostas: Respostas): string {
-  const momento = r(respostas, 'realidade.momento')
-  const papel = r(respostas, 'fundador.papel')
+  const momento = citar(respostas, 'realidade.momento')
+  const papel = citar(respostas, 'fundador.papel')
   const primeira = momento ?? papel
   if (!primeira) {
     return 'Quando você começou a falar da Ponte, eu ainda não sabia por onde ia caminhar — só percebia que você estava aberto a olhar de verdade para o que está construindo.'

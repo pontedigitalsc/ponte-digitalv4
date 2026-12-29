@@ -23,6 +23,12 @@ test('UX1: resposta digitada livremente volta como veio', () => {
   assert.equal(rotularResposta(indice, 'empresa.momento', 'Outra coisa, explico depois'), 'Outra coisa, explico depois')
 })
 
+test('P109: código com detalhe vira rótulo + detalhe; "outro" vira o texto digitado', () => {
+  assert.equal(rotularResposta(indice, 'empresa.momento', 'depende_de_mim — prazo me tira o sono'), 'Depende muito de mim para funcionar — prazo me tira o sono')
+  assert.equal(rotularResposta(indice, 'empresa.momento', 'outro — Estou abrindo uma filial'), 'Estou abrindo uma filial')
+  assert.equal(rotularResposta(indice, 'empresa.momento', 'inventado — x'), 'inventado — x')
+})
+
 test('UX1: múltipla escolha só é traduzida quando todas as partes são códigos', () => {
   assert.equal(rotularResposta(indice, 'rotina.cabeca', 'mes,equipe'), 'Como vai ser o próximo mês; A equipe')
   assert.equal(rotularResposta(indice, 'rotina.cabeca', 'mes, e outras coisas'), 'mes, e outras coisas')

@@ -62,7 +62,8 @@ export function QuestionCard({ pergunta, tipo, opcoes, valor, onChange, onEnviar
 
   const enviarOutro = () => {
     if (!textoOutro.trim()) return
-    onChange(textoOutro.trim())
+    // P109 — marca a resposta livre como opção `outro` (o servidor só aceita texto livre assim)
+    onChange(`outro — ${textoOutro.trim()}`)
     onEnviar()
   }
 

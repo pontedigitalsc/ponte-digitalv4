@@ -40,6 +40,16 @@ export function rotularResposta(
   if (!mapa) return valor
   const direto = mapa.get(valor)
   if (direto) return direto
+  // P109 — "código — detalhe": o rótulo da opção + o detalhe digitado;
+  // em "outro — texto", só o texto (são as palavras do próprio empresário).
+  const sep = valor.indexOf(' — ')
+  if (sep > 0) {
+    const base = valor.slice(0, sep).trim()
+    const detalhe = valor.slice(sep + 3).trim()
+    if (base === 'outro' && detalhe) return detalhe
+    const rotulo = mapa.get(base)
+    if (rotulo) return detalhe ? `${rotulo} — ${detalhe}` : rotulo
+  }
   if (valor.includes(',')) {
     const partes = valor.split(',').map((p) => p.trim()).filter(Boolean)
     if (partes.length > 1 && partes.every((p) => mapa.has(p))) {

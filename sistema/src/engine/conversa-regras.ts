@@ -26,10 +26,20 @@ export function validarResposta(
     return valor.length <= LIMITE_TEXTO_LIVRE ? { ok: true, valor } : { ok: false, motivo: 'Resposta muito longa.' }
   }
   const [base, ...resto] = valor.split(SEPARADOR_DETALHE)
-  if (!etapa.opcoes.some((o) => o.valor === base)) return { ok: false, motivo: 'Opção inválida.' }
-  if (resto.length === 0) return { ok: true, valor: base }
+  // P109 — a tela envia o RÓTULO da opção ("Depende muito de mim..."); o motor
+  // e os rótulos da devolutiva esperam o CÓDIGO (`depende_de_mim`). Aceita os dois
+  // e grava sempre o código. Antes, toda resposta da tela era recusada (422).
+  const opcao = etapa.opcoes.find((o) => o.valor === base) ?? etapa.opcoes.find((o) => o.rotulo === base.trim())
+  if (!opcao) return { ok: false, motivo: 'Opção inválida.' }
+  if (resto.length === 0) return { ok: true, valor: opcao.valor }
   const detalhe = resto.join(SEPARADOR_DETALHE).trim()
+  // "Minha situação é diferente" (`outro — texto`): a tela abre texto livre, sempre permitido.
+  if (opcao.valor === 'outro') {
+    return detalhe && detalhe.length <= LIMITE_TEXTO_LIVRE
+      ? { ok: true, valor: `outro${SEPARADOR_DETALHE}${detalhe}` }
+      : { ok: false, motivo: detalhe ? 'Resposta muito longa.' : 'Resposta vazia.' }
+  }
   if (!(etapa as Etapa & { permiteDetalhe?: boolean }).permiteDetalhe) return { ok: false, motivo: 'Esta pergunta não aceita detalhe.' }
   if (detalhe.length > LIMITE_DETALHE) return { ok: false, motivo: 'Detalhe muito longo.' }
-  return { ok: true, valor: `${base}${SEPARADOR_DETALHE}${detalhe}` }
+  return { ok: true, valor: `${opcao.valor}${SEPARADOR_DETALHE}${detalhe}` }
 }
