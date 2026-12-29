@@ -125,9 +125,8 @@ function detectarTemplate(insights: InsightBasico[]): string[] {
     }
   }
 
-  if (templatesAtivados.length === 0 && insights.length > 0) {
-    templatesAtivados.push('REVISAR_TAREFAS')
-  }
+  // P110 — sem reserva: um caminho só aparece quando algum sinal o justifica
+  // (antes, qualquer cartão gerava "Organizar tarefas pendentes", mesmo sem tarefas).
 
   return templatesAtivados.slice(0, 3)
 }

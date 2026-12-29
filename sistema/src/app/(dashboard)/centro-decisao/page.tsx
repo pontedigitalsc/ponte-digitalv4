@@ -12,7 +12,7 @@ const COR_PRIORIDADE: Record<string, string> = {
 
 const NIVEL_LABEL: Record<string, string> = {
   URGENTE: 'Agora',
-  ALTA: 'Em breve',
+  ALTA: 'Nesta semana',
   MEDIA: 'Quando puder',
   BAIXA: 'Vale acompanhar',
 }

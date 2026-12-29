@@ -67,6 +67,7 @@ import type { FundadorVisaoDiaria } from './founder-panel-engine'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { listarAprendizados, contagemPorCategoria as contagemAprendizados, obterPerguntasRapidas } from './aprendizado-service'
 import type { AprendizadoItem } from './aprendizado-service'
+import { traduzirCategoria } from './cognitive-context-engine'
 
 export interface EvolutionPlatformFields {
   evolution: CognitiveEvolution
@@ -530,7 +531,8 @@ function construirNarrativa(
   } else if (contexto && contexto.confianca > 0.5) {
     tom = 'alerta'
     titulo = 'Onde está seu foco'
-    texto = `Nas últimas semanas identificamos que o centro de atenção da sua empresa está em ${contexto.prioridade}. ${contexto.motivo}`
+    // P110 — área em português e sem afirmar um período que a empresa ainda não viveu
+    texto = `Pelo que você contou até agora, o que mais pede atenção está em ${traduzirCategoria(contexto.prioridade)}. ${contexto.motivo}`
   } else if (temDecisao && empresaConhecida) {
     tom = 'alerta'
     titulo = 'Uma decisão merece atenção'
@@ -771,7 +773,7 @@ function construirFinanceiroExperience(estado: EstadoCognitivoCompleto): Finance
   }
   if (contexto?.prioridade === 'FINANCEIRO' && contexto.confianca > 0.5) {
     principaisRiscos.push(construirInsight(
-      'alerta', `Foco em ${contexto.prioridade}`,
+      'alerta', `Foco em ${traduzirCategoria(contexto.prioridade)}`,
       contexto.motivo, contexto.confianca, 'FINANCEIRO', 'Context Engine',
     ))
   }
@@ -1069,7 +1071,7 @@ function construirTarefasExperience(estado: EstadoCognitivoCompleto): TarefasExp
   }
 
   const recomendacoes: Insight[] = []
-  if (planoTarefas.length > 0) {
+  if (planoTarefas.length > 0 && planoTarefas[0].tarefas.length > 0) { // P110 — nunca "Concluir 0 tarefa(s)"
     recomendacoes.push(construirInsight(
       'recomendacao', `Concluir ${planoTarefas[0].tarefas.length} tarefa(s) primeiro`,
       planoTarefas[0].justificativa, 0.6, 'GESTAO', 'Recommendation Builder',
@@ -2096,7 +2098,10 @@ export function createExperienceEngine(orchestrator: OrchestratorInterface) {
       const temFeedback = tipos.has('PRIMEIRO_FEEDBACK')
       const temAcaoConcluida = tipos.has('PRIMEIRA_ACAO_CONCLUIDA')
 
-      const modulos: string[] = ['inicio', 'assistente', 'decisoes', 'memoria', 'implantacoes']
+      // P110 — 'centro-decisao', 'conversa', 'minha-jornada', 'historico' e 'explorar' são os
+      // ids que o menu procura; antes só 'decisoes' era liberado e esses itens ficavam
+      // apagados para sempre ("em breve"), embora as páginas existam e funcionem.
+      const modulos: string[] = ['inicio', 'assistente', 'decisoes', 'centro-decisao', 'conversa', 'minha-jornada', 'historico', 'explorar', 'memoria', 'implantacoes']
 
       if (temAcao) modulos.push('tarefas')
       if (diasDesdeCriacao >= 3 || temDecisao) modulos.push('crm', 'clientes')

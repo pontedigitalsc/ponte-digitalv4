@@ -18,6 +18,7 @@
 
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { listarRespostasPorEmpresa } from './question-answer-engine'
+import { respostasHumanas, falaHumana } from './respostas-humanas'
 
 // ─── 1. PERGUNTA VIVA ──────────────────────────────────────────────────────
 
@@ -148,6 +149,7 @@ async function montarPerguntaVivaDeDescoberta(empresaId: string): Promise<{ perg
   }
 }
 export async function criarPerguntaVivaSeNecessario(empresaId: string, respostas: Record<string, string | null>): Promise<PerguntaViva | null> {
+  respostas = respostasHumanas(respostas) // P110 — falas do empresário, não códigos
   const ativa = await obterPerguntaVivaAtiva(empresaId)
   if (ativa) return ativa
 
@@ -201,7 +203,7 @@ export async function montarContinuidadeConversa(empresaId: string): Promise<str
   const partes: string[] = []
 
   if (ultimasRespostas.length > 0) {
-    const valor = ultimasRespostas[0].valor.trim().slice(0, 160)
+    const valor = falaHumana(ultimasRespostas[0].perguntaId, ultimasRespostas[0].valor.trim()).slice(0, 160)
     if (valor) partes.push(`Na última conversa, você me contou que: "${valor}".`)
   }
 
@@ -349,6 +351,7 @@ function encontrarRegraEmocional(valor: string): RegraEmocional | null {
 
 // Analisa as respostas e registra memórias emocionais (sem duplicar a mesma sentença).
 export async function registrarMemoriasEmocionais(empresaId: string, respostas: Record<string, string | null>): Promise<number> {
+  respostas = respostasHumanas(respostas) // P110 — falas do empresário, não códigos
   let criadas = 0
   for (const [perguntaId, valor] of Object.entries(respostas)) {
     if (!valor || !valor.trim()) continue

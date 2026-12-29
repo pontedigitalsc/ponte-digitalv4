@@ -190,10 +190,10 @@ export const ORIGEM_AMIGAVEL: Record<string, string> = {
 
 export const PRIORIDADE_AMIGAVEL: Record<string, string> = {
   alta: 'Agora',
-  media: 'Em breve',
+  media: 'Nesta semana',
   baixa: 'Quando puder',
   URGENTE: 'Agora',
-  ALTA: 'Em breve',
+  ALTA: 'Nesta semana',
   MEDIA: 'Quando puder',
   BAIXA: 'Vale acompanhar',
 }

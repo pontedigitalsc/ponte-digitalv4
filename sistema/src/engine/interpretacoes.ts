@@ -1,4 +1,5 @@
 import type { Interpretacoes, ResumoNatural } from '@/engine/tipos'
+import { respostasHumanas } from './respostas-humanas'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // INTERPRETAÇÕES — P49 Carta Nunca Termina
@@ -169,6 +170,7 @@ function gerarContinuidade(ctx: ContextoInterpretacao): string {
 }
 
 export function interpretar(respostas: Record<string, string | null>): Interpretacoes {
+  respostas = respostasHumanas(respostas) // P110 — falas do empresário, não códigos
   const ctx = extrairContexto(respostas)
   if (ehConversaFounder(respostas)) {
     return {
@@ -244,6 +246,7 @@ function gerarSecao5(ctx: ContextoInterpretacao): string {
 }
 
 export function gerarResumoNatural(respostas: Record<string, string | null>, interpretacoes: Interpretacoes): ResumoNatural {
+  respostas = respostasHumanas(respostas) // P110 — falas do empresário, não códigos
   const ctx = extrairContexto(respostas)
   if (ehConversaFounder(respostas)) {
     return {

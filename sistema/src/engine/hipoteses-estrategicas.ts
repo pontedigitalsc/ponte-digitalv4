@@ -368,7 +368,7 @@ export function gerarLeituraCognitiva(respostas: Respostas, hipoteses: HipoteseE
   const padrao =
     leituras[0] ??
     (hipoteses[0]
-      ? `Para mim, quem passa tudo: ${hipoteses[0].rotulo.toLowerCase()}.`
+      ? `O padrão que mais se repete: ${hipoteses[0].rotulo.toLowerCase()}.`
       : 'Começamos há pouco e ainda não tenho um padrão para afirmar — mas já tenho as primeiras conexões para observar com você.')
 
   return { padrao, relacoes: leituras, contradicoes, frase }
@@ -596,6 +596,17 @@ function gerarLeituraFounder(respostas: Respostas, hipoteses: HipoteseEstrategic
   return { padrao, relacoes: leituras, contradicoes, frase }
 }
 
+// P110 — cada hipótese pertence a uma área; o foco do painel passa a refletir o diagnóstico.
+const CATEGORIA_DA_HIPOTESE: Record<string, import('./evidence-engine').CategoriaEvidencia> = {
+  dependencia_fundador: 'GESTAO',
+  sobrecarga_fundador: 'GESTAO',
+  estrutura_equipe: 'PESSOAS',
+  maturidade_operacional: 'OPERACAO',
+  conhecimento_cliente: 'CLIENTES',
+  previsibilidade_financeira: 'FINANCEIRO',
+  margem_rentabilidade: 'FINANCEIRO',
+}
+
 export async function persistirHipoteses(
   empresaId: string,
   hipoteses: HipoteseEstrategica[],
@@ -609,7 +620,7 @@ export async function persistirHipoteses(
     await registrarNaMemoria(empresaId, {
       tipo: h.forca >= 3 ? 'confirmacao' : 'descoberta',
       descricao: `${h.rotulo}: ${h.evidencia}`,
-      categoria: 'ESTRATEGIA',
+      categoria: CATEGORIA_DA_HIPOTESE[h.id] ?? 'ESTRATEGIA', // P110 — a área real, não tudo em "Estratégia"
       versao,
       metadados: { origem: 'PRIMEIRA_SESSAO_ESTRATEGICA', forca: h.forca, confianca: h.confianca },
     }).catch(() => undefined)

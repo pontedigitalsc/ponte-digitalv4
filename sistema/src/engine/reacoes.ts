@@ -1,6 +1,7 @@
 import type { BlocoConversa } from './tipos'
 import { FLUXOS } from './fluxos/primeira-conversa'
 import { indexarRotulos, rotularResposta } from './rotulos-respostas'
+import { respostasHumanas, falaHumana } from './respostas-humanas'
 
 // P70 — A Ponte conversa. Cada devolutiva de bloco cita as palavras reais do
 // empresário ("Percebi isso porque você comentou que...") — nunca um texto
@@ -215,6 +216,7 @@ const REGRAS_PERCEPCAO: RegraPercepcao[] = [
 // Retorna uma percepção durante a conversa (como hipótese) ou null se nenhuma
 // regra se aplica à resposta recém-dada. Não substitui a devolutiva de bloco.
 export function percepcaoDurante(perguntaId: string, respostas: Respostas): string | null {
+  respostas = respostasHumanas(respostas) // P110 — falas do empresário, não códigos
   for (const regra of REGRAS_PERCEPCAO) {
     if (regra.perguntaId !== perguntaId) continue
     if (regra.condicao(respostas)) return regra.mensagem(respostas)
@@ -263,6 +265,7 @@ const REGRAS_CONTRAPERGUNTA: RegraContrapergunta[] = [
 ]
 
 export function contraperguntaDurante(perguntaId: string, respostas: Respostas): string | null {
+  respostas = respostasHumanas(respostas) // P110 — falas do empresário, não códigos
   for (const regra of REGRAS_CONTRAPERGUNTA) {
     if (regra.perguntaId !== perguntaId) continue
     if (contemAlguma(respostas, perguntaId, regra.palavras)) return regra.mensagem(respostas)
@@ -332,6 +335,7 @@ const REGRAS_CONEXAO: RegraConexao[] = [
 ]
 
 export function conexaoDurante(perguntaId: string, respostas: Respostas): string | null {
+  respostas = respostasHumanas(respostas) // P110 — falas do empresário, não códigos
   for (const regra of REGRAS_CONEXAO) {
     if (regra.perguntaId !== perguntaId) continue
     if (regra.condicao(respostas)) return regra.mensagem(respostas)
@@ -384,6 +388,7 @@ const REGRAS_CONFLITO: RegraContradicao[] = [
 // Vem antes da conexão/percepção na prioridade: a Ponte PERGUNTA antes de
 // explicar — o empresário sente que a Ponte está acompanhando o raciocínio.
 export function contradicaoDurante(perguntaAtual: string, respostas: Respostas): string | null {
+  respostas = respostasHumanas(respostas) // P110 — falas do empresário, não códigos
   for (const regra of REGRAS_CONFLITO) {
     if (regra.perguntaAtual !== perguntaAtual) continue
     const valorAtual = r(respostas, regra.perguntaAtual)
@@ -434,6 +439,7 @@ export interface RitmoContexto {
 //   6. ritmo imprevisível (silêncio curto / pensar em voz alta / mistério /
 //      surpresa discreta / recompensa) (Partes 6, 3, 9, 1)
 export function montarRitmoCognitivo(ctx: RitmoContexto): string {
+  ctx = { ...ctx, respostas: respostasHumanas(ctx.respostas), resposta: falaHumana(ctx.perguntaId, ctx.resposta) } // P110
   if (ctx.fechaBloco) return humildizarDevolutiva(devolutivaDeBloco(ctx.blocoAtual as BlocoConversa, ctx.respostas), ctx.perguntaId, ctx.resposta)
 
   // Parte 4 — mudança de direção quando aparece algo grande.
@@ -531,6 +537,7 @@ function surpresaMarcante(perguntaId: string, resposta: string): string | null {
 // O valor nunca fica só no fim: cada bloco fecha deixando algo que já valeu.
 
 export function devolutivaDeBloco(bloco: BlocoConversa, respostas: Respostas): string {
+  respostas = respostasHumanas(respostas) // P110 — falas do empresário, não códigos
   switch (bloco) {
     case 'atual': {
       const momento = rh(respostas, 'empresa.momento')

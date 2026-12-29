@@ -225,7 +225,7 @@ export async function processarConversa(
       categoria: 'ESTRATEGIA',
       origem: 'PRIMEIRA_CONVERSA',
       descricao: 'Empresa criou conta após realizar a Primeira Conversa',
-      confianca: 'ALTA',
+      confianca: 'BAIXA', // P110 — fato administrativo, não sobre o negócio: não pode definir o foco
     })
     acionamentos.push('evidence:registrarEvidencia')
 

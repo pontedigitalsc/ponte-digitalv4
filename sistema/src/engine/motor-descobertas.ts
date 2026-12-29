@@ -141,13 +141,12 @@ function descobertaCrescimento(par: Respostas): Descoberta | null {
     const partes = [`Você definiu como objetivo ${obj ?? 'crescer'}`]
     if (dep) partes.push(`mas, em outro momento, me contou ${dep}`)
     if (energia) partes.push(`e nas rotinas a energia vai para ${energia}`)
-    partes.push('• respsas de momentos diferentes, apontam no mesmo lugar.')
-    return partes.join(' ')
+    return partes.join(' ') + '. Respostas de momentos diferentes apontam no mesmo lugar.' // P110
   })()
   return {
     id: 'crescimento_linear',
     observacao,
-    porque: `Porque acreditamos nisso: crescimento aparece associado ao esforço de uma pessoa só. Mais você, mais empresa — nunca menos você, mais empresa.`,
+    porque: `crescimento aparece associado ao esforço de uma pessoa só. Mais você, mais empresa — nunca menos você, mais empresa.`,
     significa: `Pode significar que a empresa está crescendo de forma linear, e não estrutural — e que o próximo obstáculo não é vender mais, é desmontar uma operação que só anda com você no centro.`,
   }
 }
@@ -172,7 +171,7 @@ function fTempo(par: Respostas): Descoberta | null {
   return {
     id: 'tempo_sem_espaco',
     observacao: partes.join(' '),
-    porque: `Porque acreditamos nisso: o que você chama de falta de tempo coincide com o que mais ocupa sua cabeça e com decisões tomadas sem critério. O tempo não sai porque não há espaço.`,
+    porque: `o que você chama de falta de tempo coincide com o que mais ocupa sua cabeça e com decisões tomadas sem critério. O tempo não sai porque não há espaço.`,
     significa: `Pode significar que liberar sua agenda não vem de trabalhar mais, e sim de fechir decisões do seu centro — decidir com critério e registrar o que está na cabeça.`,
   }
 }
@@ -194,7 +193,7 @@ function fFinanceiro(s: Respostas): Descoberta | null {
   return {
     id: 'dinheiro_e_leitura',
     observacao: partes.join(' '),
-    porque: `Porque acreditamos nisso: quando a previsão é no chute e o caixa é lido pelo medo do que falta, o dinheiro deixa de ser número e vira ansiedade — e esse ruído sustenta o atravessamento da leitura.`,
+    porque: `quando a previsão é no chute e o caixa é lido pelo medo do que falta, o dinheiro deixa de ser número e vira ansiedade — e esse ruído sustenta o atravessamento da leitura.`,
     significa: `Pode significar que o problema do financeiro não é o que falta entrar, e sim o que falta ver — um mínimo de previsão muda a prioridade antes mesmo de qualquer corte de custo.`,
   }
 }
@@ -268,7 +267,7 @@ function fFounderDependencia(par: Respostas): Descoberta | null {
   return {
     id: 'founder_girar_com_menos',
     observacao: obs,
-    porque: 'Porque acreditamos nisso: quando uma empresa ainda muda a própria velocidade conforme a presença do fundador, o próximo passo não aparece em plano de produto — aparece em uma estrutura que anda sem depender de uma pessoa.',
+    porque: 'quando uma empresa ainda muda a própria velocidade conforme a presença do fundador, o próximo passo não aparece em plano de produto — aparece em uma estrutura que anda sem depender de uma pessoa.',
     significa: 'Pode significar que o próximo movimento da Ponte não é construir mais, é transferir o que precisa sair das suas mãos e observar o que acontece.',
   }
 }
@@ -283,7 +282,7 @@ function fFounderConhecimento(par: Respostas): Descoberta | null {
   return {
     id: 'founder_conhecimento_sem_endereco',
     observacao: `O que observei: você apontou como o aprendizado que mais vale para a Ponte "${aprendeu}" e, em outro momento, disse onde isso mora: "${registrou}". O patrimônio que você mais cuida está sem endereço firme.`,
-    porque: 'Porque acreditamos nisso: quando o conhecimento mais valioso mora em uma cabeça ou em arquivos espalhados, a empresa funciona por memória, não por infraestrutura.',
+    porque: 'quando o conhecimento mais valioso mora em uma cabeça ou em arquivos espalhados, a empresa funciona por memória, não por infraestrutura.',
     significa: 'Pode significar que o primeiro ativo de infraestrutura da Ponte não é software — é tirar esse aprendizado da cabeça com quem a criou.',
   }
 }
@@ -299,7 +298,7 @@ function fFounderFaseTravao(par: Respostas): Descoberta | null {
   return {
     id: 'founder_fase_e_tracao',
     observacao: `O que observei: você descreveu a Ponte como "${momento}" e, no mesmo respiro, nomeou como trava "${trava}". A visão e a validação ainda não se encontraram.`,
-    porque: 'Porque acreditamos nisso: uma empresa em construção que nomeia a trava de tração como principal trava ainda está fechando o motor de repetição de quem usa.',
+    porque: 'uma empresa em construção que nomeia a trava de tração como principal trava ainda está fechando o motor de repetição de quem usa.',
     significa: 'Pode significar que o próximo aprendizado mais caro da Ponte é descobrir por que quem experimenta ainda não volta — não por que o produto ainda não é completo.',
   }
 }

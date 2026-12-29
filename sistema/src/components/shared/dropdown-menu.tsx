@@ -25,7 +25,7 @@ export function DropdownMenu({ items, trigger, width = 'w-44', align = 'right' }
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-accent transition-colors"
+        className={trigger ? "flex items-center rounded-md" : "flex h-7 w-7 items-center justify-center rounded-md hover:bg-accent transition-colors"} // P110 — gatilho próprio (avatar + nome) não cabe em 28px
       >
         {trigger ?? <MoreHorizontal className="h-4 w-4 text-muted-foreground" />}
       </button>

@@ -237,7 +237,7 @@ function capituloDescobertas(geradas: ReturnType<typeof gerarDescobertas>): { co
     return { corpo: geradas.insuficiente }
   }
   const itens = geradas.descobertas.map(
-    (d) => `O que observei: ${d.observacao} Por isso eu acredito: ${d.porque} Isso pode significar: ${d.significa}`,
+    (d) => `O que observei: ${d.observacao} Por que acredito nisso: ${d.porque} O que isso pode significar: ${d.significa}`,
   )
   return {
     corpo: 'Conectei informações de momentos diferentes da conversa — nenhuma dessas leituras viria de uma resposta isolada.',
@@ -280,7 +280,7 @@ export function gerarRetratoEstrategico(
       },
       {
         numero: 4,
-        titulo: 'O que hoje parece me importante',
+        titulo: 'O que hoje me parece mais importante',
         corpo: capituloSintese(leitura, prioridade),
       },
       {

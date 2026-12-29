@@ -86,9 +86,11 @@ export async function decidirContexto(empresaId: string): Promise<DecisaoContext
 
   // 10. Confiança
   const totalEvidencias = evidencias.length
-  const confianca = Math.min(totalEvidencias / 20, 1) * 0.5 +
+  const confiancaBruta = Math.min(totalEvidencias / 20, 1) * 0.5 +
     (topCategoria[1].score / Math.max(totalEvidencias, 1)) * 0.3 +
     (identidade ? 0.2 : 0)
+  // P110 — com menos de 3 sinais (evidências + memória) é hipótese, não foco afirmado.
+  const confianca = Math.min(1, totalEvidencias + memoria.length < 3 ? Math.min(confiancaBruta, 0.5) : confiancaBruta)
 
   // 11. Gera ação sugerida
   const acaoSugerida = gerarAcaoSugerida(topCategoria[0], identidade)
@@ -131,6 +133,10 @@ function mapearDominioParaCategoria(dominio: string): string {
   return mapa[dominio] ?? 'GESTAO'
 }
 
+/** P110 — descrição da evidência gravada no cadastro (cognitive-orchestrator). */
+export const EVIDENCIA_ADMINISTRATIVA_CADASTRO = 'Empresa criou conta após realizar a Primeira Conversa'
+const TIPOS_MEMORIA_DE_LEITURA = new Set(['descoberta', 'confirmacao', 'mudanca'])
+
 function calcularScoresCategoria(
   evidencias: Array<{ categoria: string; criadaEm: Date; confianca: string; descricao: string; origem: string }>,
   sinais: Array<{ dominio: string; urgencia: string; titulo: string }>,
@@ -138,14 +144,24 @@ function calcularScoresCategoria(
   ultimos7Dias: Date,
   agora: Date
 ) {
+  // P110 — o registro administrativo do cadastro não é sinal sobre o negócio
+  evidencias = evidencias.filter((e) => e.descricao !== EVIDENCIA_ADMINISTRATIVA_CADASTRO)
   const evidenciasRecentes = evidencias.filter((e) => e.criadaEm >= ultimos7Dias)
   const categoriasMemoria = new Set(memoria.map((m) => m.categoria))
+  // P110 — leituras do diagnóstico (descoberta/confirmação/mudança) pontuam a própria área,
+  // mesmo sem evidência registrada; 'evolucao' é registro do sistema e não conta.
+  const leiturasPorCategoria = new Map<string, number>()
+  for (const m of memoria as Array<{ categoria: string; tipo?: string }>) {
+    if (m.tipo && !TIPOS_MEMORIA_DE_LEITURA.has(m.tipo)) continue
+    leiturasPorCategoria.set(m.categoria, (leiturasPorCategoria.get(m.categoria) ?? 0) + (m.tipo === 'confirmacao' ? 2 : 1))
+  }
 
   const scores: Record<string, { score: number; evidencias: Array<{ descricao: string; origem: string; criadaEm: Date; confianca: string }> }> = {}
 
   for (const cat of CATEGORIAS_VALORES) {
     const daCategoria = evidencias.filter((e) => e.categoria === cat)
-    if (daCategoria.length === 0) continue
+    const leituras = leiturasPorCategoria.get(cat) ?? 0
+    if (daCategoria.length === 0 && leituras === 0) continue
 
     const recentes = daCategoria.filter((e) => e.criadaEm >= ultimos7Dias)
     const pesoRecencia = recentes.length * 2
@@ -153,7 +169,7 @@ function calcularScoresCategoria(
       (acc, e) => acc + (PESO_CONFIANCA[e.confianca] ?? 1),
       0
     )
-    const pesoMemoria = categoriasMemoria.has(cat) ? 4 : 0
+    const pesoMemoria = (categoriasMemoria.has(cat) ? 4 : 0) + leituras * 2
 
     scores[cat] = {
       score: pesoTotal + pesoRecencia + daCategoria.length + pesoMemoria,
@@ -178,7 +194,7 @@ function calcularScoresCategoria(
   return scores
 }
 
-function traduzirCategoria(cat: string): string {
+export function traduzirCategoria(cat: string): string {
   const mapa: Record<string, string> = {
     FINANCEIRO: 'Financeiro',
     CLIENTES: 'Clientes',
@@ -191,6 +207,9 @@ function traduzirCategoria(cat: string): string {
   return mapa[cat] ?? cat
 }
 
+/** P110 — evita ".." ao emendar frases. */
+const semPontoFinal = (t: string) => t.trim().replace(/[.。]+$/, '')
+
 function gerarMotivo(
   categoria: string,
   evidencias: Array<{ descricao: string }>,
@@ -199,14 +218,15 @@ function gerarMotivo(
   memoria: Array<{ tipo: string; descricao: string; criadaEm: Date }>
 ): string {
   // Memória recente tem prioridade — ela conta a história
-  const mudancaRecente = memoria.find((m) => m.tipo === 'mudanca' || m.tipo === 'descoberta')
+  const daArea = memoria.filter((m) => (m as { categoria?: string }).categoria === categoria) // P110 — motivo da MESMA área do foco
+  const mudancaRecente = daArea.find((m) => m.tipo === 'mudanca' || m.tipo === 'descoberta')
   if (mudancaRecente) {
-    return `${mudancaRecente.descricao}. ${evidencias.length > 0 ? `A última atividade foi: ${evidencias[0].descricao}` : ''}`
+    return `${semPontoFinal(mudancaRecente.descricao)}. ${evidencias.length > 0 ? `A última atividade foi: ${evidencias[0].descricao}` : ''}`.trim()
   }
 
-  const confirmacaoRecente = memoria.find((m) => m.tipo === 'confirmacao')
+  const confirmacaoRecente = daArea.find((m) => m.tipo === 'confirmacao')
   if (confirmacaoRecente) {
-    return `${confirmacaoRecente.descricao}. Os dados recentes confirmam essa direção.`
+    return `${semPontoFinal(confirmacaoRecente.descricao)}. Os dados recentes confirmam essa direção.`
   }
 
   const narrativa = identidade?.narrativaVersao as string | null
@@ -254,6 +274,8 @@ export interface SituacaoEmpresa {
   temLeadsQuentes: boolean
   temClientesInadimplentes: boolean
   diasSemRegistroFinanceiro: number
+  /** P110 — nenhuma movimentação jamais registrada (os "30 dias" acima são só um valor de referência) */
+  nuncaRegistrouFinanceiro: boolean
   variacaoReceita: number | null
 }
 
@@ -338,6 +360,7 @@ export async function buscarSituacaoEmpresa(empresaId: string): Promise<Situacao
     diasSemRegistroFinanceiro: transacao
       ? Math.floor((agora.getTime() - transacao.criadaEm.getTime()) / (24 * 60 * 60 * 1000))
       : 30,
+    nuncaRegistrouFinanceiro: !transacao,
     variacaoReceita,
   }
 }

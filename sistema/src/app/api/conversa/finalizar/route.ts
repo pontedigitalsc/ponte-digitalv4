@@ -3,13 +3,12 @@ import { validarAcessoConversa } from '@/lib/acesso-conversa'
 import { ipDoCliente } from '@/lib/ip-cliente'
 import { obterRespostas, vincularConversa } from '@/engine/conversation-engine'
 import { interpretarRespostas } from '@/engine/identity-engine'
-import { gerarHipoteses, persistirHipoteses } from '@/engine/hipoteses-estrategicas'
-import { gerarRetratoEstrategico, registrarClarezaGerada } from '@/engine/retrato-estrategico'
-import { persistirDescobertas } from '@/engine/motor-descobertas'
+import { gerarHipoteses } from '@/engine/hipoteses-estrategicas'
+import { gerarRetratoEstrategico } from '@/engine/retrato-estrategico'
+import { consolidarDiagnosticoNaEmpresa } from '@/engine/consolidacao-diagnostico'
 import { registrarClarezaDaConversa } from '@/engine/clareza-engine'
 import { agendarRetorno, registrarRetornoDaConversa } from '@/engine/retorno-engine'
 import { processarConversa } from '@/engine/cognitive-orchestrator'
-import { criarPerguntaVivaSeNecessario, registrarMemoriasEmocionais } from '@/engine/relacao-engine'
 import { obterPerguntaAbertaAtiva, empresaJaRespondeu, estaCompativelComSegmento } from '@/engine/pergunta-aberta-service'
 import { prismaSeguro } from '@/lib/prisma-tenant-safe'
 import { handleApiError } from '@/lib/api-error'
@@ -74,11 +73,7 @@ export async function POST(request: NextRequest) {
       const eid = empresaId
       after(() => Promise.allSettled([
         processarConversa(eid, token),
-        criarPerguntaVivaSeNecessario(eid, respostas),
-        registrarMemoriasEmocionais(eid, respostas),
-        registrarClarezaGerada(eid, retratoEstrategico, respostas),
-        persistirHipoteses(eid, hipoteses, 1),
-        persistirDescobertas(eid, respostas, 1),
+        consolidarDiagnosticoNaEmpresa(eid, respostas), // P110 — mesmo ponto usado no cadastro
         registrarClarezaDaConversa(token, eid),
         registrarRetornoDaConversa(token, eid),
       ]))

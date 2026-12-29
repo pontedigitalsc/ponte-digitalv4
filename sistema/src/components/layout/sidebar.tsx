@@ -117,11 +117,14 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
     <aside
       className={cn(
         'flex flex-col border-r bg-card transition-all duration-300 ease-in-out',
-        // Desktop: sidebar fixa com colapso manual (w-60 / w-16)
-        'hidden lg:flex',
-        collapsed ? 'lg:w-16' : 'lg:w-60',
-        // Mobile: drawer sobreposto, abre/fecha com translate
-        mobileAberto ? 'fixed inset-y-0 left-0 z-50 w-72' : 'fixed -translate-x-full'
+        // P110 — antes: 'hidden lg:flex' + 'fixed -translate-x-full' sem desfazer no desktop.
+        // Resultado: menu 240px fora da tela no computador e invisível no celular.
+        // Mobile: gaveta sobreposta, abre/fecha com translate
+        'fixed inset-y-0 left-0 z-50 w-72',
+        mobileAberto ? 'translate-x-0' : '-translate-x-full',
+        // Desktop: coluna fixa no fluxo, com colapso manual (w-60 / w-16)
+        'lg:static lg:z-auto lg:translate-x-0',
+        collapsed ? 'lg:w-16' : 'lg:w-60'
       )}
     >
       {/* Logo */}
@@ -197,12 +200,13 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
                         {mostrarRotulos && <span>{item.label}</span>}
                       </Link>
                     ) : (
-                      <div className={classes} title={!mostrarRotulos ? item.label : undefined}>
+                      <div className={classes} title="Fica disponível conforme você usa a Ponte">
                         <Icon className="h-4 w-4 shrink-0" />
                         {mostrarRotulos && (
                             <span className="flex items-center gap-1">
                             {item.label}
-                            <span className="text-[10px] text-muted-foreground/30">em breve</span>
+                            {/* P110 — "em breve" parecia funcionalidade inexistente; é liberação progressiva */}
+                            <span className="text-[10px] text-muted-foreground/50">com o uso</span>
                           </span>
                         )}
                       </div>

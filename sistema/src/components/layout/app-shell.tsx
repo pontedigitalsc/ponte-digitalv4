@@ -36,10 +36,10 @@ export function AppShell({ children, usuario, nomeEmpresa, titulo, modulosLibera
         mobileAberto={menuMobileAberto}
         onCloseMobile={() => setMenuMobileAberto(false)}
         nomeEmpresa={nomeEmpresa}
-        modulosLiberados={modulosLiberados?.modulos ?? null}
+        modulosLiberados={modulosLiberados?.todosLiberados ? null : (modulosLiberados?.modulos ?? null)} // P110 — "todos liberados" passa a valer no menu
         plataforma={plataforma}
       />
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">{/* P110 — min-w-0: o conteúdo não empurra o cabeçalho para fora da tela */}
         <Header
           usuario={usuario}
           titulo={titulo}

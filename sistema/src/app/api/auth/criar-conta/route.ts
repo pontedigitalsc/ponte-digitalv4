@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { ipDoCliente } from '@/lib/ip-cliente'
 import { createClient } from '@supabase/supabase-js'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
@@ -6,6 +6,7 @@ import { obterRespostas } from '@/engine/conversation-engine'
 import { processarCadastro } from '@/engine'
 import { registrarClarezaDaConversa } from '@/engine/clareza-engine'
 import { registrarRetornoDaConversa } from '@/engine/retorno-engine'
+import { consolidarDiagnosticoNaEmpresa } from '@/engine/consolidacao-diagnostico'
 import { registerSchema } from '@/lib/validations'
 import { handleApiError } from '@/lib/api-error'
 import { createLogger } from '@/lib/logger'
@@ -173,6 +174,15 @@ export async function POST(request: NextRequest) {
     // P64 — registra o retorno (7 dias) que ficou pendente na conversa anônima.
     registrarRetornoDaConversa(token, empresa.id).catch(() => {
       // registro é opcional — não interrompe a criação da conta
+    })
+
+    // P110 — o que o diagnóstico anônimo ensinou (hipóteses, descobertas, pergunta
+    // viva, memórias, clareza) passa a pertencer à empresa recém-criada.
+    const empresaIdCriada = empresa.id
+    after(async () => {
+      const r = await consolidarDiagnosticoNaEmpresa(empresaIdCriada, await obterRespostas(token)).catch((e) => [{ status: 'rejected', reason: e }])
+      const falhas = r.filter((x) => x.status === 'rejected').length
+      if (falhas) log.warn('Consolidação do diagnóstico com falhas', { details: { empresaId: empresaIdCriada, falhas } })
     })
 
     // 5. Retorna sucesso — o frontend redireciona

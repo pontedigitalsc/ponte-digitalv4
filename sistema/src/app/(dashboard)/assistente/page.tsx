@@ -1,5 +1,8 @@
 import { Metadata } from 'next'
-import { requireUser } from '@/lib/auth'
+import Link from 'next/link'
+import { requireUser, getEmpresaDoUsuario } from '@/lib/auth'
+import { temAcessoRecurso } from '@/lib/planos'
+import type { Plano } from '@/types'
 import { obterEstadoCognitivoCompleto, experienceEngine, decidirContexto } from '@/engine'
 import { Chat } from '@/components/assistente/chat'
 import { BriefingCard } from '@/components/cognitive/briefing-card'
@@ -13,6 +16,30 @@ export default async function AssistentePage() {
 
   if (!usuario) {
     return <Chat contexto={null} />
+  }
+
+  // P110 — sem o recurso no plano, a tela diz isso ANTES de a pessoa escrever
+  // (antes: o campo aparecia e a resposta era um erro 402). Nada é liberado aqui.
+  const empresa = await getEmpresaDoUsuario(usuario.id)
+  if (empresa && !temAcessoRecurso(empresa.plano as Plano, 'assistente_ia')) {
+    return (
+      <div className="mx-auto max-w-xl space-y-4 animate-fade-in py-10">
+        <h2 className="text-xl font-semibold tracking-tight">Assistente</h2>
+        <div className="rounded-xl border bg-card p-6 space-y-3">
+          <p className="text-sm leading-relaxed">
+            O assistente conversa com você usando o que a Ponte já sabe da sua empresa. Ele faz parte do
+            programa Founder e ainda não está liberado na sua conta.
+          </p>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Enquanto isso, a sua leitura continua na conversa guiada, que não depende do assistente.
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Link href="/conversa" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Continuar a conversa</Link>
+            <Link href="/tornar-se-fundador" className="rounded-lg border px-4 py-2 text-sm font-medium">Conhecer o programa Founder</Link>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   const [experience, estado] = await Promise.all([

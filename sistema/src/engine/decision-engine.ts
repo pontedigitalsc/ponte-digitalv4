@@ -64,6 +64,7 @@ interface ContextoDecisao {
   temLeadsQuentes: boolean
   temClientesInadimplentes: boolean
   diasSemRegistroFinanceiro: number
+  nuncaRegistrouFinanceiro?: boolean
   totalEvidencias: number
 }
 
@@ -80,6 +81,15 @@ const REGRAS: RegraDecisao[] = [
     urgencia: 'alta',
     dificuldade: 'baixa',
     condicao: (ctx) => {
+      if (ctx.nuncaRegistrouFinanceiro) {
+        // P110 — fato verdadeiro em vez de "há 30 dias", que a empresa ainda não viveu
+        return {
+          atende: true,
+          motivo: 'Ainda não há nenhuma entrada ou saída registrada. Sem isso, a Ponte não consegue ler o caixa da empresa.',
+          evidencias: ['Nenhuma movimentação financeira registrada até agora'],
+          confianca: 0.9,
+        }
+      }
       if (ctx.diasSemRegistroFinanceiro >= 7) {
         const evidencias = [`${ctx.diasSemRegistroFinanceiro} dias sem movimentação financeira`]
         const motivo = `Há ${ctx.diasSemRegistroFinanceiro} dias não existe movimentação financeira registrada${ctx.hipoteses.some(h => h.descricao.toLowerCase().includes('financeiro')) ? ' e sua principal hipótese atual envolve gestão financeira' : ''}.`
@@ -419,6 +429,7 @@ async function montarContexto(empresaId: string): Promise<ContextoDecisao> {
     temLeadsQuentes: situacao.temLeadsQuentes,
     temClientesInadimplentes: situacao.temClientesInadimplentes,
     diasSemRegistroFinanceiro: situacao.diasSemRegistroFinanceiro,
+    nuncaRegistrouFinanceiro: situacao.nuncaRegistrouFinanceiro,
     totalEvidencias: situacao.evidencias.length,
   }
 }

@@ -83,8 +83,9 @@ export function Header({ usuario, titulo, onAbrirMenu }: HeaderProps) {
               <div className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-accent transition-colors">
                 <Avatar src={usuario.avatar} nome={usuario.nome} size="sm" />
                 <div className="hidden md:block text-left">
-                  <p className="text-xs font-medium leading-tight">{usuario.nome}</p>
-                  <p className="text-[10px] text-muted-foreground leading-tight">{usuario.cargo ?? 'Membro'}</p>
+                  <p className="text-xs font-medium leading-tight whitespace-nowrap">{usuario.nome}</p>
+                  {/* P110 — sem cargo informado, não inventa "Membro" (o dono da empresa é ADMIN) */}
+                  {usuario.cargo && <p className="text-[10px] text-muted-foreground leading-tight whitespace-nowrap">{usuario.cargo}</p>}
                 </div>
               </div>
             }

@@ -39,7 +39,7 @@ const prioridadeLabel: Record<string, string> = {
 }
 
 function NotificationItem({ notification }: { notification: CognitiveNotification }) {
-  const origemLabel = ORIGEM_AMIGAVEL[notification.origem] ?? notification.origem
+  const origemLabel = ORIGEM_AMIGAVEL[notification.origem] ?? 'Leitura da Ponte' // P110
   return (
     <div className={cn('flex items-start gap-3 border-l-4 p-3 rounded-r-lg bg-muted/30', corPrioridade[notification.prioridade] ?? 'border-l-muted')}>
       <span className="mt-0.5 shrink-0 text-muted-foreground">

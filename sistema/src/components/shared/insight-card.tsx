@@ -23,7 +23,7 @@ const COR_POR_PRIORIDADE = {
 export function InsightCard({ insight }: { insight: Insight }) {
   const Icon = ICONE_POR_TIPO[insight.tipo] ?? Sparkles
   const bordaCor = COR_POR_PRIORIDADE[insight.prioridade]
-  const origemLabel = ORIGEM_AMIGAVEL[insight.origem] ?? insight.origem
+  const origemLabel = ORIGEM_AMIGAVEL[insight.origem] ?? 'Leitura da Ponte' // P110 — nunca o nome interno do módulo
   const prioridadeLabel = PRIORIDADE_AMIGAVEL[insight.prioridade] ?? insight.prioridade
   const categoriaLabel = CATEGORIA_EVIDENCIA[insight.categoria]?.label ?? insight.categoria
 
