@@ -28,8 +28,8 @@ Adicionar em **Production**, **Preview** e **Development**:
 ### Banco
 | Variável | Valor |
 |----------|-------|
-| `DATABASE_URL` | `postgresql://postgres.ooczikpgogmcqzvctyik:8fup8Pu1A8nsp8vz@aws-1-sa-east-1.pooler.supabase.com:5432/postgres` |
-| `DIRECT_URL` | `postgresql://postgres.ooczikpgogmcqzvctyik:8fup8Pu1A8nsp8vz@aws-1-sa-east-1.pooler.supabase.com:5432/postgres` |
+| `DATABASE_URL` | `postgresql://postgres.ooczikpgogmcqzvctyik:[SENHA-REMOVIDA]@aws-1-sa-east-1.pooler.supabase.com:5432/postgres` |
+| `DIRECT_URL` | `postgresql://postgres.ooczikpgogmcqzvctyik:[SENHA-REMOVIDA]@aws-1-sa-east-1.pooler.supabase.com:5432/postgres` |
 
 ### IA
 | Variável | Valor |

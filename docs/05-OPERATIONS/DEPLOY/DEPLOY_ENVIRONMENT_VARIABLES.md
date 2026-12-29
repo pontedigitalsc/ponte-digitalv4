@@ -43,7 +43,7 @@
 ---
 
 ### SUPABASE_SERVICE_ROLE_KEY
-- **Valor exemplo:** `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9vY3ppa3Bnb2dtY3F6dmN0eWlrIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDI0NDExNSwiZXhwIjoyMDk5ODIwMTE1fQ.fBWiHU2RaEToOCuWhmX7VonBTmdTZ3fX5TQ7ZM7nNRk`
+- **Valor exemplo:** `[CHAVE-SERVICE-ROLE-REMOVIDA]`
 - **Obrigatória:** SIM
 - **Opcional:** Não
 - **Usada por:** `criar-conta/route.ts`, `seed.ts`
@@ -61,7 +61,7 @@
 ---
 
 ### DATABASE_URL
-- **Valor exemplo:** `postgresql://postgres.ooczikpgogmcqzvctyik:8fup8Pu1A8nsp8vz@aws-1-sa-east-1.pooler.supabase.com:5432/postgres`
+- **Valor exemplo:** `postgresql://postgres.ooczikpgogmcqzvctyik:[SENHA-REMOVIDA]@aws-1-sa-east-1.pooler.supabase.com:5432/postgres`
 - **Obrigatória:** SIM
 - **Opcional:** Não
 - **Usada por:** `prisma.ts`, `seed.ts`
@@ -79,7 +79,7 @@
 ---
 
 ### DIRECT_URL
-- **Valor exemplo:** `postgresql://postgres.ooczikpgogmcqzvctyik:8fup8Pu1A8nsp8vz@aws-1-sa-east-1.pooler.supabase.com:5432/postgres`
+- **Valor exemplo:** `postgresql://postgres.ooczikpgogmcqzvctyik:[SENHA-REMOVIDA]@aws-1-sa-east-1.pooler.supabase.com:5432/postgres`
 - **Obrigatória:** SIM (para migrations)
 - **Opcional:** Não
 - **Usada por:** `prisma.config.ts`
