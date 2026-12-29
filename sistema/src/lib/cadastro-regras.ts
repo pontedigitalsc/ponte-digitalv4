@@ -35,6 +35,37 @@ export function destinoAposConfirmacao(tipo: TipoConfirmacao, next: string | nul
   return '/minha-empresa-hoje'
 }
 
+/**
+ * P111 — o que fazer com o retorno de um link de e-mail do Supabase.
+ * Dois formatos chegam a /auth/confirmar:
+ *  - token_hash + type: modelo de e-mail personalizado (P106), verificado aqui;
+ *  - code: modelo PADRÃO da Supabase (fluxo PKCE). A Supabase já confirmou o
+ *    e-mail ANTES de redirecionar; a troca do code por sessão só funciona no
+ *    mesmo navegador do cadastro. Em outro aparelho, o e-mail está confirmado
+ *    e a pessoa só precisa entrar.
+ * No plano gratuito sem SMTP próprio, o modelo padrão não pode ser editado,
+ * por isso os dois formatos são aceitos.
+ */
+export type RetornoConfirmacao =
+  | { acao: 'verificar_token'; tokenHash: string; tipo: TipoConfirmacao }
+  | { acao: 'trocar_code'; code: string; tipo: TipoConfirmacao }
+  | { acao: 'erro'; motivo: 'expirada' | 'invalida' }
+
+export function classificarRetornoConfirmacao(params: URLSearchParams): RetornoConfirmacao {
+  if (params.get('error') || params.get('error_code')) return { acao: 'erro', motivo: 'expirada' }
+  const tipoBruto = params.get('type')
+  const tokenHash = params.get('token_hash')
+  if (tokenHash) {
+    return tipoConfirmacaoValido(tipoBruto) ? { acao: 'verificar_token', tokenHash, tipo: tipoBruto } : { acao: 'erro', motivo: 'invalida' }
+  }
+  const code = params.get('code')
+  if (code) {
+    if (tipoBruto && !tipoConfirmacaoValido(tipoBruto)) return { acao: 'erro', motivo: 'invalida' }
+    return { acao: 'trocar_code', code, tipo: (tipoBruto as TipoConfirmacao | null) ?? 'signup' }
+  }
+  return { acao: 'erro', motivo: 'invalida' }
+}
+
 /** Mensagem única, para conta nova, pendente ou já existente (não revela qual). */
 export const MENSAGEM_CONFIRMACAO_GENERICA =
   'Se este e-mail puder ser usado, enviamos um link de confirmação. Abra o link para entrar. ' +

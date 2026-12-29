@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse, after } from 'next/server'
 import { ipDoCliente } from '@/lib/ip-cliente'
 import { createClient } from '@supabase/supabase-js'
+import { createSupabaseServerClient } from '@/lib/supabase'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { obterRespostas } from '@/engine/conversation-engine'
 import { processarCadastro } from '@/engine'
@@ -46,12 +47,6 @@ async function alocarNumeroApoiador(
   throw new Error('Não foi possível alocar um número de apoiador único.')
 }
 
-function getSupabaseAnon() {
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  })
-}
-
 function getSupabaseAdmin() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -90,7 +85,12 @@ export async function POST(request: NextRequest) {
     // signUp envia o link; a pessoa só entra depois de confirmar. Para e-mail já
     // cadastrado o Supabase não devolve erro (anti-enumeração) — respondemos igual.
     const origem = process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin
-    const { data: authData, error: authError } = await getSupabaseAnon().auth.signUp({
+    // P111 — cliente de servidor com PKCE (o verificador fica num cookie). Com o
+    // modelo de e-mail PADRÃO da Supabase, o link volta com ?code= (o servidor
+    // consegue ler); com o cliente anterior, sem PKCE, os tokens vinham depois do
+    // '#', que nunca chega ao servidor, e a confirmação caía em "link inválido".
+    const supabaseCadastro = await createSupabaseServerClient()
+    const { data: authData, error: authError } = await supabaseCadastro.auth.signUp({
       email,
       password: senha,
       options: { emailRedirectTo: `${origem}/auth/confirmar`, data: { nome, nomeEmpresa } },

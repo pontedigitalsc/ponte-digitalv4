@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabase'
-import { destinoAposConfirmacao, tipoConfirmacaoValido } from '@/lib/cadastro-regras'
+import { classificarRetornoConfirmacao, destinoAposConfirmacao } from '@/lib/cadastro-regras'
 import { createLogger } from '@/lib/logger'
 
 const log = createLogger('api', 'auth-confirmar')
@@ -14,21 +14,28 @@ const log = createLogger('api', 'auth-confirmar')
  */
 export async function GET(request: NextRequest) {
   const url = request.nextUrl
-  const tokenHash = url.searchParams.get('token_hash')
-  const tipo = url.searchParams.get('type')
+  const retorno = classificarRetornoConfirmacao(url.searchParams)
+  if (retorno.acao === 'erro') {
+    return NextResponse.redirect(new URL(`/login?confirmacao=${retorno.motivo}`, url))
+  }
+  const supabase = await createSupabaseServerClient()
 
-  if (!tokenHash || !tipoConfirmacaoValido(tipo)) {
-    return NextResponse.redirect(new URL('/login?confirmacao=invalida', url))
+  if (retorno.acao === 'trocar_code') {
+    // P111 — modelo padrão da Supabase (?code=). O e-mail já foi confirmado pela
+    // Supabase; sem a sessão (outro navegador/aparelho), a pessoa só precisa entrar.
+    const { error } = await supabase.auth.exchangeCodeForSession(retorno.code)
+    if (error) {
+      log.warn('Code de confirmação sem sessão', { details: { tipo: retorno.tipo, codigo: error.code ?? error.status } })
+      return NextResponse.redirect(new URL('/login?confirmacao=confirmada', url))
+    }
+    return NextResponse.redirect(new URL(destinoAposConfirmacao(retorno.tipo, url.searchParams.get('next')), url))
   }
 
-  const supabase = await createSupabaseServerClient()
-  const { error } = await supabase.auth.verifyOtp({ type: tipo, token_hash: tokenHash })
-
+  const { error } = await supabase.auth.verifyOtp({ type: retorno.tipo, token_hash: retorno.tokenHash })
   if (error) {
     // sem o token nos logs
-    log.warn('Link de confirmação recusado', { details: { tipo, codigo: error.code ?? error.status } })
+    log.warn('Link de confirmação recusado', { details: { tipo: retorno.tipo, codigo: error.code ?? error.status } })
     return NextResponse.redirect(new URL('/login?confirmacao=expirada', url))
   }
-
-  return NextResponse.redirect(new URL(destinoAposConfirmacao(tipo, url.searchParams.get('next')), url))
+  return NextResponse.redirect(new URL(destinoAposConfirmacao(retorno.tipo, url.searchParams.get('next')), url))
 }

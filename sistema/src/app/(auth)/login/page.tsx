@@ -25,6 +25,11 @@ export default function LoginPage() {
 
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get('confirmacao')
+    if (c === 'confirmada') {
+      // P111 — e-mail confirmado num navegador diferente do cadastro
+      setServerError('Seu e-mail foi confirmado. Agora entre com seu e-mail e senha.')
+      return
+    }
     if (c === 'expirada' || c === 'invalida') {
       setServerError('Este link de confirmação venceu ou já foi usado. Entre com e-mail e senha; se ainda não confirmou, peça um novo link.')
     }
