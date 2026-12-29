@@ -2,6 +2,7 @@ import { Metadata } from 'next'
 import Link from 'next/link'
 import { requireUser, getEmpresaDoUsuario } from '@/lib/auth'
 import { temAcessoRecurso } from '@/lib/planos'
+import { planoEfetivo } from '@/lib/beneficio-founder'
 import type { Plano } from '@/types'
 import { obterEstadoCognitivoCompleto, experienceEngine, decidirContexto } from '@/engine'
 import { Chat } from '@/components/assistente/chat'
@@ -21,7 +22,8 @@ export default async function AssistentePage() {
   // P110 — sem o recurso no plano, a tela diz isso ANTES de a pessoa escrever
   // (antes: o campo aparecia e a resposta era um erro 402). Nada é liberado aqui.
   const empresa = await getEmpresaDoUsuario(usuario.id)
-  if (empresa && !temAcessoRecurso(empresa.plano as Plano, 'assistente_ia')) {
+  // P111 — mesma regra do servidor: o benefício Founder vigente conta (antes, só o plano contratado)
+  if (empresa && !temAcessoRecurso(planoEfetivo(empresa) as Plano, 'assistente_ia')) {
     return (
       <div className="mx-auto max-w-xl space-y-4 animate-fade-in py-10">
         <h2 className="text-xl font-semibold tracking-tight">Assistente</h2>
