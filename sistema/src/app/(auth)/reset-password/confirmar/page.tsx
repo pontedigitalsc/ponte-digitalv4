@@ -40,8 +40,11 @@ export default function ConfirmarResetPage() {
 
     // O Supabase dispara PASSWORD_RECOVERY quando processa o token vindo
     // do link do e-mail e cria uma sessão temporária para esta ação.
-    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
+    // P111 — no fluxo da P106 o link é verificado no SERVIDOR (/auth/confirmar com
+    // token_hash) e o navegador já chega com sessão: o evento é INITIAL_SESSION ou
+    // SIGNED_IN, não PASSWORD_RECOVERY. Sem isto, toda recuperação caía em "link inválido".
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' || ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session)) {
         setSessaoValida(true)
       }
     })
