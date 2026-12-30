@@ -62,7 +62,7 @@ export function ClarezaCheckin() {
 
   return (
     <div className="rounded-xl border border-dashed border-primary/30 bg-card/50 p-5 space-y-4 animate-fade-in">
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Só mais uma coisa</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-primary">Só mais uma coisa</p>
       <p className="text-sm text-foreground leading-relaxed">
         Depois dessa conversa, qual foi a principal coisa que você percebeu sobre sua empresa?
       </p>
@@ -79,7 +79,7 @@ export function ClarezaCheckin() {
             }`}
           >
             <span className="block font-medium">{c.rotulo}</span>
-            <span className="block text-[10px] opacity-70">{c.descricao}</span>
+            <span className="block text-xs opacity-70">{c.descricao}</span>
           </button>
         ))}
       </div>

@@ -1,6 +1,7 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { localDaRota } from '@/components/layout/sidebar'
 import { Moon, Sun, LogOut, User } from 'lucide-react'
 import { DropdownMenu } from '@/components/shared/dropdown-menu'
 import { useTheme } from 'next-themes'
@@ -36,6 +37,7 @@ function MenuIcon() {
 export function Header({ usuario, titulo, onAbrirMenu }: HeaderProps) {
   const { theme, setTheme } = useTheme()
   const router = useRouter()
+  const local = localDaRota(usePathname() ?? '') // P112 — título da tela atual
 
   const handleSignOut = async () => {
     const { createSupabaseBrowserClient } = await import('@/lib/supabase-browser')
@@ -58,8 +60,13 @@ export function Header({ usuario, titulo, onAbrirMenu }: HeaderProps) {
             <MenuIcon />
           </Button>
         )}
-        {titulo && (
-          <h1 className="text-base font-semibold text-foreground">{titulo}</h1>
+        {(titulo ?? local?.titulo) && (
+          <div className="min-w-0 leading-tight">
+            {local?.grupo && !titulo && (
+              <p className="hidden text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground sm:block">{local.grupo}</p>
+            )}
+            <p className="truncate text-[15px] font-semibold text-foreground">{titulo ?? local?.titulo}</p>
+          </div>
         )}
       </div>
 
@@ -85,7 +92,7 @@ export function Header({ usuario, titulo, onAbrirMenu }: HeaderProps) {
                 <div className="hidden md:block text-left">
                   <p className="text-xs font-medium leading-tight whitespace-nowrap">{usuario.nome}</p>
                   {/* P110 — sem cargo informado, não inventa "Membro" (o dono da empresa é ADMIN) */}
-                  {usuario.cargo && <p className="text-[10px] text-muted-foreground leading-tight whitespace-nowrap">{usuario.cargo}</p>}
+                  {usuario.cargo && <p className="text-xs text-muted-foreground leading-tight whitespace-nowrap">{usuario.cargo}</p>}
                 </div>
               </div>
             }

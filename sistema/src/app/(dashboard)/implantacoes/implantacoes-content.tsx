@@ -56,8 +56,8 @@ function ImplantacaoCard({ impl, onToggleEtapa }: { impl: any; onToggleEtapa: (i
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap mb-1">
-              <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ color: st.cor, backgroundColor: st.bg }}>{st.label}</span>
-              {atrasada && impl.status !== 'CONCLUIDA' && <span className="text-[10px] font-semibold text-amber-600">Atrasada</span>}
+              <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ color: st.cor, backgroundColor: st.bg }}>{st.label}</span>
+              {atrasada && impl.status !== 'CONCLUIDA' && <span className="text-xs font-semibold text-amber-600">Atrasada</span>}
             </div>
             <p className="text-sm font-semibold">{impl.titulo}</p>
             {impl.cliente && (
@@ -68,7 +68,7 @@ function ImplantacaoCard({ impl, onToggleEtapa }: { impl: any; onToggleEtapa: (i
           </div>
           <div className="shrink-0 text-right">
             <p className="text-2xl font-bold">{progresso}%</p>
-            <p className="text-[10px] text-muted-foreground">{concluidas}/{etapas.length} etapas</p>
+            <p className="text-xs text-muted-foreground">{concluidas}/{etapas.length} etapas</p>
           </div>
         </div>
         <div className="mt-3 h-1.5 rounded-full bg-muted overflow-hidden">

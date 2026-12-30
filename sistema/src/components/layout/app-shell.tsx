@@ -45,7 +45,7 @@ export function AppShell({ children, usuario, nomeEmpresa, titulo, modulosLibera
           titulo={titulo}
           onAbrirMenu={() => setMenuMobileAberto(true)}
         />
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+        <main className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-10 lg:py-8">
           {children}
         </main>
       </div>

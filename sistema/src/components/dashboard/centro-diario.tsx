@@ -17,7 +17,7 @@ export interface CentroDiarioData {
 function Bloco({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">{rotulo}</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">{rotulo}</p>
       {children}
     </div>
   )

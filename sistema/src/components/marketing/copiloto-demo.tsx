@@ -27,7 +27,7 @@ export function CopilotoDemo() {
             <p className="text-sm font-semibold text-night-text">Copiloto Operacional</p>
             <p className="text-xs text-night-text-dim">uma camada de contexto entre a operação e a decisão</p>
           </div>
-          <span className="rounded-full border border-night-700/70 bg-night-850 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-night-text-dim">
+          <span className="rounded-full border border-night-700/70 bg-night-850 px-2.5 py-1 text-[11.5px] font-semibold uppercase tracking-wider text-night-text-dim">
             exemplo conceitual
           </span>
         </div>

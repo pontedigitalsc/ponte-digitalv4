@@ -92,13 +92,13 @@ export default async function DiarioCientificoPage() {
                 <div key={r.id} className="border-l-2 border-primary/30 pl-3">
                   <div className="flex items-center gap-2 mb-0.5">
                     <span className="text-xs font-medium">{ROTULOS_TIPO[r.tipo] ?? r.tipo}</span>
-                    {r.autoria && <span className="text-[10px] text-muted-foreground">— {r.autoria}</span>}
+                    {r.autoria && <span className="text-xs text-muted-foreground">— {r.autoria}</span>}
                   </div>
                   <p className="text-sm font-medium">{r.titulo}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{r.descricao}</p>
                   {r.tags.length > 0 && (
                     <div className="flex gap-1 mt-1">
-                      {r.tags.map(t => <span key={t} className="text-[10px] bg-muted px-1.5 py-0.5 rounded">{t}</span>)}
+                      {r.tags.map(t => <span key={t} className="text-xs bg-muted px-1.5 py-0.5 rounded">{t}</span>)}
                     </div>
                   )}
                 </div>

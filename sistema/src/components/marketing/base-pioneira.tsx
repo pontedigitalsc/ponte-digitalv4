@@ -41,7 +41,7 @@ export function BasePioneira() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
           A base é da empresa
         </p>
         <h2 className="mt-3 font-editorial text-3xl font-light leading-tight text-night-text text-balance sm:text-4xl">
@@ -80,7 +80,7 @@ export function BasePioneira() {
             <AvatarPonte state="breathing" size="sm" />
           </div>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+            <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
               O pioneiro da categoria
             </p>
             <p className="mt-2 font-editorial text-xl font-light leading-snug text-night-text sm:text-2xl">

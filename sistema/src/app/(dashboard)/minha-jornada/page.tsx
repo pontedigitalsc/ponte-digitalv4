@@ -1,4 +1,5 @@
 import { requireUser } from '@/lib/auth'
+import { primeiroNome, comVocativo } from '@/lib/saudacao'
 import { obterMemoriaViva } from '@/engine/memoria-evolutiva-engine'
 import { obterPerguntaVivaAtiva } from '@/engine/relacao-engine'
 import { AvatarPonte } from '@/components/ui/avatar'
@@ -16,7 +17,7 @@ const SELO_COR: Record<SeloConfianca, string> = {
 
 export default async function MemoriaVivaPage() {
   const usuario = await requireUser()
-  const nome = usuario.nome.split(' ')[0]
+  const nome = primeiroNome(usuario.nome)
 
   const [memoria, perguntaViva] = await Promise.all([
     obterMemoriaViva(usuario.empresaId),
@@ -30,7 +31,7 @@ export default async function MemoriaVivaPage() {
         <div className="mx-auto">
           <AvatarPonte state="success" size="lg" />
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight">{nome}, a memória viva da sua empresa</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{comVocativo(nome, 'a memória viva da sua empresa')}</h1>
         <p className="text-sm text-muted-foreground leading-relaxed max-w-md mx-auto">
           A Ponte não guarda dados. A Ponte guarda a evolução da empresa.
         </p>
@@ -38,7 +39,7 @@ export default async function MemoriaVivaPage() {
 
       {/* Narrativa primeiro — nunca um gráfico */}
       <div className="rounded-xl border border-primary/15 bg-card p-6 space-y-2">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">
           {memoria.temHistorico ? `${memoria.totalSessoes} conversas na memória` : 'Começando nossa memória'}
         </p>
         <p className="text-sm text-foreground leading-relaxed">
@@ -63,7 +64,7 @@ export default async function MemoriaVivaPage() {
             {/* ANTES → HOJE: comparação, não linha do tempo */}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1 rounded-lg bg-muted/40 p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/60">
                   Antes
                 </p>
                 <p className="text-sm text-muted-foreground leading-relaxed">
@@ -71,7 +72,7 @@ export default async function MemoriaVivaPage() {
                 </p>
               </div>
               <div className="space-y-1 rounded-lg bg-muted/40 p-4">
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">
+                <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">
                   Hoje
                 </p>
                 <p className="text-sm text-foreground leading-relaxed">
@@ -85,7 +86,7 @@ export default async function MemoriaVivaPage() {
               <p className="text-sm text-foreground leading-relaxed border-l-2 border-primary/20 pl-3">
                 {painel.interpretacao}
               </p>
-              <span className={`inline-block rounded-full border px-3 py-1 text-[10px] font-semibold ${SELO_COR[painel.selo]}`}>
+              <span className={`inline-block rounded-full border px-3 py-1 text-xs font-semibold ${SELO_COR[painel.selo]}`}>
                 {painel.seloTexto}
               </span>
             </div>
@@ -103,7 +104,7 @@ export default async function MemoriaVivaPage() {
       {/* Pergunta viva — a conversa continua */}
       {perguntaViva && (
         <div className="rounded-xl border bg-card p-6 space-y-2">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             A pergunta que está acompanhando você
           </p>
           <p className="text-sm text-foreground leading-relaxed italic">

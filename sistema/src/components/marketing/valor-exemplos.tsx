@@ -64,7 +64,7 @@ const SITUACOES: Situacao[] = [
  */
 function MarcaConceitual() {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-night-700/70 bg-night-850 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-night-text-dim">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-night-700/70 bg-night-850 px-2.5 py-0.5 text-[11.5px] font-semibold uppercase tracking-wider text-night-text-dim">
       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-night-700" />
       exemplo conceitual
     </span>
@@ -75,7 +75,7 @@ export function ValorExemplos() {
   return (
     <div className="mx-auto max-w-5xl">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
           O valor antes de cadastrar
         </p>
         <h2 className="mt-3 font-editorial text-3xl font-light leading-tight text-night-text text-balance sm:text-4xl">
@@ -112,7 +112,7 @@ export function ValorExemplos() {
             {/* tradicional × ponte */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border border-night-700/50 bg-night-850/60 px-4 py-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">
+                <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">
                   Sem a Ponte
                 </p>
                 <ul className="mt-3 space-y-2">
@@ -126,7 +126,7 @@ export function ValorExemplos() {
               </div>
 
               <div className="rounded-2xl border border-night-green/40 bg-[radial-gradient(120%_100%_at_100%_0%,hsl(var(--l-green)/0.12),transparent_65%)] bg-night-800/80 px-4 py-4">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">
+                <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">
                   Com a Ponte
                 </p>
                 <ul className="mt-3 space-y-2">

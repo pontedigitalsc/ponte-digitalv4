@@ -1,4 +1,5 @@
 import { requireUser, getEmpresaDoUsuario } from '@/lib/auth'
+import { primeiroNome, comVocativo } from '@/lib/saudacao'
 import { experienceEngine } from '@/engine'
 import { prismaSeguro as prisma } from '@/lib/prisma-tenant-safe'
 import { startOfDay } from 'date-fns'
@@ -12,7 +13,7 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 export default async function MinhaEmpresaHojePage() {
   const usuario = await requireUser()
   const empresa = await getEmpresaDoUsuario(usuario.id)
-  const nome = usuario.nome.split(' ')[0]
+  const nome = primeiroNome(usuario.nome)
 
   const historia = await experienceEngine.obterHomeExperience(usuario.empresaId)
   const retrato = historia.narrativaEmpresarial?.retratoVivo
@@ -59,11 +60,11 @@ export default async function MinhaEmpresaHojePage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 animate-fade-in">
+    <div className="max-w-3xl mx-auto space-y-8 animate-fade-in">
       {/* Cabeçalho */}
       <div className="text-center space-y-4">
         <AvatarPonte state="success" size="lg" />
-        <h1 className="text-2xl font-semibold tracking-tight">{nome}, sua empresa hoje</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{comVocativo(nome, 'sua empresa hoje')}</h1>
       </div>
 
       {/* Pertencimento (P57B) — cada conta tem um número na história da Ponte */}

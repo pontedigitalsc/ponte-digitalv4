@@ -28,14 +28,14 @@ export function RevisaoEvolucao({ data }: { data: RevisaoEvolucaoData }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Antes — o que preocupava</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Antes — o que preocupava</p>
           <p className="text-sm text-muted-foreground leading-relaxed border-l-2 border-muted pl-3">
             {data.antes ?? 'Quando começamos, ainda não tínhamos conversas suficientes para mapear suas preocupações.'}
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Durante — o que foi decidido</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Durante — o que foi decidido</p>
           {data.durante.length > 0 ? (
             <ul className="space-y-1">
               {data.durante.map((d, i) => (
@@ -48,7 +48,7 @@ export function RevisaoEvolucao({ data }: { data: RevisaoEvolucaoData }) {
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Depois — o que aprendemos</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Depois — o que aprendemos</p>
           {data.depois.length > 0 ? (
             <ul className="space-y-1">
               {data.depois.map((d, i) => (
@@ -61,7 +61,7 @@ export function RevisaoEvolucao({ data }: { data: RevisaoEvolucaoData }) {
         </div>
 
         <div className="space-y-1.5">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Próximo — o que merece atenção agora</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Próximo — o que merece atenção agora</p>
           <p className="text-sm text-muted-foreground leading-relaxed border-l-2 border-muted pl-3">
             {data.proximo ?? 'O próximo passo é retomar a conversa e olhar o presente da empresa.'}
           </p>

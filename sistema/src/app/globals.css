@@ -26,6 +26,16 @@
 
   --primary-soft: 221 90% 96%;
   --institutional-900: 226 64% 14%;
+  /* P112 — navegação institucional (mesma família azul-noite da landing). Constante
+     nos temas claro e escuro: o menu é a "moldura" da marca, o trabalho fica no claro. */
+  --nav-bg: 222 58% 13%;
+  --nav-fg: 214 32% 88%;
+  --nav-muted: 214 18% 64%;
+  --nav-dim: 214 14% 46%;
+  --nav-hover: 222 45% 19%;
+  --nav-active: 222 42% 23%;
+  --nav-accent: 190 62% 58%;
+  --nav-border: 222 40% 20%;
   --institutional-800: 225 58% 20%;
   --institutional-700: 223 55% 28%;
   --surface-gradient-end: 220 45% 98%;
@@ -439,6 +449,15 @@
   .bg-landing-night :focus-visible {
     outline: 2px solid hsl(var(--l-azure));
     outline-offset: 2px;
+  }
+  /* P112 — foco visível consistente no produto (WCAG 2.4.7 / 2.4.11) para
+     links e controles que não trazem anel próprio. */
+  :where(a, button, [role="button"], summary, select, textarea):focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  aside[class*="nav-bg"] :where(a, button):focus-visible {
+    outline-color: hsl(var(--nav-accent));
   }
 }
 

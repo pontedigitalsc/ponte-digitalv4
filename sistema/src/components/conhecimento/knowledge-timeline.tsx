@@ -55,8 +55,8 @@ export function KnowledgeTimeline({ events }: KnowledgeTimelineProps) {
                 <div className="flex-1 min-w-0 pb-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-medium">{rotulo}</span>
-                    <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">{categoriaLabel}</span>
-                    {data && <span className="text-[10px] text-muted-foreground">{data}</span>}
+                    <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded">{categoriaLabel}</span>
+                    {data && <span className="text-xs text-muted-foreground">{data}</span>}
                   </div>
                   <p className="text-sm text-muted-foreground mt-0.5">{event.descricao}</p>
                 </div>

@@ -1,4 +1,5 @@
 import { requireUser } from '@/lib/auth'
+import { primeiroNome, comVocativo } from '@/lib/saudacao'
 import {
   obterPerguntaVivaAtiva,
   obterReflexaoDaSemana,
@@ -26,7 +27,7 @@ export const metadata = { title: 'Ponte Digital' }
 
 export default async function DashboardPage() {
   const usuario = await requireUser()
-  const nome = usuario.nome.split(' ')[0]
+  const nome = primeiroNome(usuario.nome)
 
   const [perguntaViva, reflexao, memorias, contexto, situacao, aprendizados, ultimaConversa, ritualData, conquistas, agenda] = await Promise.all([
     obterPerguntaVivaAtiva(usuario.empresaId).catch(() => null),
@@ -48,7 +49,7 @@ export default async function DashboardPage() {
   ])
 
   const ritual: RitualDiarioData = ritualData ?? {
-    saudacao: `${nome}, sua empresa está sendo escrita.`,
+    saudacao: comVocativo(nome, 'sua empresa está sendo escrita.'),
     focoDoDia: {
       rotulo: 'Um dia para observar',
       orientacao: 'Continue a conversa — cada registro constrói a sua biografia.',
@@ -108,7 +109,7 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 animate-fade-in">
+    <div className="max-w-3xl mx-auto space-y-8 animate-fade-in">
       {/* P69 — Conversa Permanente: antes de qualquer módulo, a abertura
           montada da memória da empresa — "Hoje vale conversarmos sobre...". */}
       {agenda && <AberturaDoDia data={agenda} />}
@@ -135,7 +136,7 @@ export default async function DashboardPage() {
       {/* Pergunta Viva — UMA pergunta */}
       {perguntaViva && (
         <div className="rounded-xl border border-primary/20 bg-card p-6 space-y-3 animate-fade-in">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">
             A pergunta que acompanha você
           </p>
           <p className="text-lg font-medium leading-relaxed">
@@ -158,13 +159,13 @@ export default async function DashboardPage() {
       {/* Reflexão da Semana — UMA observação, não tarefa */}
       {reflexao && (
         <div className="rounded-xl border border-dashed border-amber-400/40 bg-card/50 p-6 space-y-3">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-400">
+          <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-400">
             Para esta semana — apenas observe
           </p>
           <p className="text-sm text-muted-foreground leading-relaxed">
             {reflexao.reflexao}
           </p>
-          <p className="text-[10px] text-muted-foreground/60">
+          <p className="text-xs text-muted-foreground/60">
             Não precisa responder agora. A Ponte apenas planta a observação.
           </p>
         </div>
@@ -173,7 +174,7 @@ export default async function DashboardPage() {
       {/* Memória Emocional — o que a Ponte lembra como sentiu */}
       {memorias.length > 0 && (
         <div className="rounded-xl border bg-card p-6 space-y-3">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             O que a Ponte lembra de como você se sentiu
           </p>
           <div className="space-y-2">

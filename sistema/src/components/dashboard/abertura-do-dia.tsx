@@ -54,7 +54,7 @@ export function AberturaDoDia({ data }: { data: AberturaPermanente }) {
       {/* Camada 3 — Conexão */}
       {data.conexao && (
         <div className="rounded-xl border border-dashed border-primary/20 bg-background/60 p-4">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">
             Uma conexão que me chamou atenção
           </p>
           <p className="mt-1.5 text-sm sm:text-base text-foreground leading-relaxed">
@@ -74,7 +74,7 @@ export function AberturaDoDia({ data }: { data: AberturaPermanente }) {
             href={assunto.rota}
             className="block rounded-xl border border-border bg-background p-5 transition-all hover:border-primary/30 hover:bg-muted/30"
           >
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/70">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/70">
               {MARCA_PRIORIDADE[assunto.prioridade]}
             </p>
             <p className="mt-2 text-sm sm:text-base text-foreground leading-relaxed">
@@ -86,7 +86,7 @@ export function AberturaDoDia({ data }: { data: AberturaPermanente }) {
                 {assunto.opcoes.map((opcao) => (
                   <span
                     key={opcao}
-                    className="rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground"
+                    className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground"
                   >
                     {opcao}
                   </span>

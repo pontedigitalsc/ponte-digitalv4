@@ -205,19 +205,19 @@ export default async function CognitiveObservatoryPage() {
         </div>
         <div className="mt-3 pt-3 border-t grid gap-4 md:grid-cols-3">
           <div>
-            <p className="text-[10px] font-medium text-muted-foreground mb-1">Mais aprendizados</p>
+            <p className="text-xs font-medium text-muted-foreground mb-1">Mais aprendizados</p>
             {empresas.maisAprendizados.slice(0, 3).map((e) => (
               <p key={e.empresaId} className="text-xs">{e.nome} — {e.totalHipoteses} hip.</p>
             ))}
           </div>
           <div>
-            <p className="text-[10px] font-medium text-muted-foreground mb-1">Mais resultados</p>
+            <p className="text-xs font-medium text-muted-foreground mb-1">Mais resultados</p>
             {empresas.maisOutcomes.slice(0, 3).map((e) => (
               <p key={e.empresaId} className="text-xs">{e.nome} — {e.totalOutcomes} out.</p>
             ))}
           </div>
           <div>
-            <p className="text-[10px] font-medium text-muted-foreground mb-1">Mais hipóteses</p>
+            <p className="text-xs font-medium text-muted-foreground mb-1">Mais hipóteses</p>
             {empresas.maisHipoteses.slice(0, 3).map((e) => (
               <p key={e.empresaId} className="text-xs">{e.nome} — {e.totalHipoteses} hip.</p>
             ))}

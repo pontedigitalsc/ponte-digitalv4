@@ -214,7 +214,7 @@ export function FounderSolicitacaoFlow() {
       <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         {/* Cabeçalho do fluxo */}
         <div className="text-center">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
             Tornar-se Founder
           </p>
           <h1 className="mt-3 font-editorial text-3xl font-light leading-tight text-night-text sm:text-4xl">
@@ -233,7 +233,7 @@ export function FounderSolicitacaoFlow() {
                 <button
                   type="button"
                   onClick={() => concluida && irParaEtapa(e)}
-                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                     ativa
                       ? 'border-night-azure/60 bg-night-surf text-night-text'
                       : concluida
@@ -261,7 +261,7 @@ export function FounderSolicitacaoFlow() {
               style={{ width: `${((indiceEtapaAtual + 1) / ETAPAS_FORMULARIO.length) * 100}%` }}
             />
           </div>
-          <span className="text-[11px] text-night-text-dim">
+          <span className="text-xs text-night-text-dim">
             {ROTULO_ETAPA[etapa as (typeof ETAPAS_FORMULARIO)[number]]}
           </span>
         </nav>
@@ -533,11 +533,11 @@ function BlocoRevisao({
   return (
     <div className="balloon p-5">
       <div className="flex items-center justify-between">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-night-teal">{titulo}</p>
+        <p className="text-[11.5px] font-semibold uppercase tracking-widest text-night-teal">{titulo}</p>
         <button
           type="button"
           onClick={aoEditar}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-night-text-soft transition-colors hover:text-night-text"
+          className="inline-flex items-center gap-1 text-xs font-medium text-night-text-soft transition-colors hover:text-night-text"
         >
           <Pencil className="h-3 w-3" />
           Editar
@@ -546,7 +546,7 @@ function BlocoRevisao({
       <dl className="mt-3 space-y-3">
         {linhas.map((linha) => (
           <div key={linha.rotulo} className="space-y-0.5">
-            <dt className="text-[10px] uppercase tracking-wider text-night-text-dim">{linha.rotulo}</dt>
+            <dt className="text-[11.5px] uppercase tracking-wider text-night-text-dim">{linha.rotulo}</dt>
             <dd className="whitespace-pre-wrap text-sm leading-relaxed text-night-text">{linha.valor}</dd>
           </div>
         ))}
@@ -560,7 +560,7 @@ function Apresentacao({ aoProsseguir }: { aoProsseguir: () => void }) {
     <div className="bg-landing-night flex min-h-screen flex-col text-night-text">
       <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
         <div className="text-center space-y-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
             Ponte Digital
           </p>
           <h1 className="font-editorial text-3xl font-light leading-[1.18] tracking-tight text-night-text sm:text-5xl">
@@ -622,7 +622,7 @@ function Sucesso({
     <div className="bg-landing-night flex min-h-screen flex-col text-night-text">
       <div className="mx-auto w-full max-w-2xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
         <div className="text-center space-y-4">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-green-bright">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-green-bright">
             Solicitação registrada
           </p>
           <h1 className="font-editorial text-3xl font-light leading-tight text-night-text sm:text-4xl">
@@ -636,14 +636,14 @@ function Sucesso({
 
         <div className="mt-8 space-y-4">
           <div className="balloon p-5">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-night-teal">Resumo enviado</p>
+            <p className="text-[11.5px] font-semibold uppercase tracking-widest text-night-teal">Resumo enviado</p>
             <dl className="mt-3 space-y-3">
               <div>
-                <dt className="text-[10px] uppercase tracking-wider text-night-text-dim">Empresa</dt>
+                <dt className="text-[11.5px] uppercase tracking-wider text-night-text-dim">Empresa</dt>
                 <dd className="text-sm leading-relaxed text-night-text">{dados.nomeEmpresa} — {dados.cidadeRegiao}</dd>
               </div>
               <div>
-                <dt className="text-[10px] uppercase tracking-wider text-night-text-dim">Motivação</dt>
+                <dt className="text-[11.5px] uppercase tracking-wider text-night-text-dim">Motivação</dt>
                 <dd className="whitespace-pre-wrap text-sm leading-relaxed text-night-text">{dados.motivacao}</dd>
               </div>
             </dl>

@@ -32,7 +32,7 @@ export function JourneyCard({ journey }: { journey: Journey }) {
           <p className="text-sm font-semibold truncate">{journey.titulo}</p>
         </div>
         <span className={cn(
-          'shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded',
+          'shrink-0 text-xs font-medium px-1.5 py-0.5 rounded',
           journey.prioridade === 'alta' && 'bg-destructive/10 text-destructive',
           journey.prioridade === 'media' && 'bg-blue-100 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400',
           journey.prioridade === 'baixa' && 'bg-muted text-muted-foreground',
@@ -64,7 +64,7 @@ export function JourneyCard({ journey }: { journey: Journey }) {
               {etapa.titulo}
             </span>
             {etapa.concluido && (
-              <span className="text-[10px] text-emerald-600 font-medium shrink-0">✔</span>
+              <span className="text-xs text-emerald-600 font-medium shrink-0">✔</span>
             )}
           </div>
         ))}

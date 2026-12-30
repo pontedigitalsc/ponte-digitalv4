@@ -45,7 +45,7 @@ export function Beliefs() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {CRENCAS.map((c) => (
           <div key={c.n} className="balloon balloon-lift px-5 py-5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-teal">{c.n}</p>
+            <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-teal">{c.n}</p>
             <h3 className="mt-2 font-editorial text-lg font-light leading-snug text-night-text">{c.titulo}</h3>
             <p className="mt-2 text-sm leading-relaxed text-night-text-soft">{c.texto}</p>
           </div>

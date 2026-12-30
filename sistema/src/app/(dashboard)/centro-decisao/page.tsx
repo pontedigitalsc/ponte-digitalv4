@@ -35,17 +35,28 @@ const DIFICULDADE_LABEL: Record<string, string> = {
   baixa: 'Baixo esforço',
 }
 
+// P112 — índices em cor NEUTRA: vermelho/amarelo ficam reservados a riscos reais
+// (antes, "Importância 100%" aparecia em vermelho como se fosse um alarme).
 function BarraIndice({ value, label }: { value: number; label: string }) {
-  const cor = value >= 70 ? 'bg-destructive' : value >= 45 ? 'bg-amber-500' : value >= 20 ? 'bg-blue-500' : 'bg-gray-300'
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <div className="flex justify-between text-xs">
         <span className="text-muted-foreground">{label}</span>
-        <span className="font-medium">{value}%</span>
+        <span className="font-medium tabular-nums">{value}%</span>
       </div>
-      <div className="h-1.5 w-full rounded-full bg-secondary">
-        <div className={`h-1.5 rounded-full ${cor}`} style={{ width: `${Math.min(value, 100)}%` }} />
+      <div className="h-1 w-full rounded-full bg-secondary" role="img" aria-label={`${label}: ${value}%`}>
+        <div className="h-1 rounded-full bg-primary/70" style={{ width: `${Math.min(value, 100)}%` }} />
       </div>
+    </div>
+  )
+}
+
+// P112 — cada bloco responde uma pergunta; só aparece se houver dado real para ele.
+function Bloco({ titulo, children, tom = 'neutro' }: { titulo: string; children: React.ReactNode; tom?: 'neutro' | 'alerta' }) {
+  return (
+    <div className={tom === 'alerta' ? 'border-l-2 border-amber-500/60 pl-3' : 'border-l-2 border-primary/25 pl-3'}>
+      <p className={tom === 'alerta' ? 'text-xs font-semibold text-amber-800 dark:text-amber-300' : 'text-xs font-semibold text-foreground/80'}>{titulo}</p>
+      <div className="mt-1 text-sm leading-relaxed text-muted-foreground">{children}</div>
     </div>
   )
 }
@@ -117,56 +128,45 @@ const grupos = {
                       <Badge variant={COR_PRIORIDADE[nivel] as never}>{NIVEL_LABEL[nivel] ?? nivel}</Badge>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid grid-cols-3 gap-3">
-                      <BarraIndice value={d.prioridade * 20} label="Importância" />
-                      <BarraIndice value={d.trustScore?.scoreAtual ?? 50} label="Nossa confiança" />
-                      <BarraIndice value={d.relevancia} label="Atenção" />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      A confiança mostra o quanto acreditamos nessa recomendação, com base no que você já nos contou.
-                    </p>
-                    <div className="rounded-lg border border-primary/15 bg-primary/5 px-3 py-2">
-                      <p className="text-xs font-medium text-primary">Por que importa</p>
-                      <p className="text-sm leading-relaxed">{d.motivo}</p>
-                    </div>
+                  <CardContent className="space-y-4">
+                    <Bloco titulo="Por que merece atenção">
+                      <p className="text-foreground">{d.motivo}</p>
+                    </Bloco>
                     {(d.evidenciasChave.length > 0 || outcomesDaCategoria.length > 0) && (
-                      <div className="rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 space-y-1">
-                        <p className="text-xs font-medium text-primary">O que percebemos</p>
-                        {d.evidenciasChave.length > 0 && (
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            Nasceu de: {d.evidenciasChave.join('; ')}.
-                          </p>
-                        )}
-                        {outcomesDaCategoria.length > 0 && (
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            O que já veio disso: {outcomesDaCategoria[0]}
-                          </p>
-                        )}
-                      </div>
+                      <Bloco titulo="O que se sabe até agora">
+                        {d.evidenciasChave.length > 0 && <p>Nasceu de: {d.evidenciasChave.join('; ')}.</p>}
+                        {outcomesDaCategoria.length > 0 && <p>O que já veio disso: {outcomesDaCategoria[0]}</p>}
+                      </Bloco>
                     )}
-                    {(d.riscos.length > 0 || d.desconhecidos.length > 0) && (
-                      <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 space-y-1.5">
-                        <p className="text-xs font-medium text-amber-700 dark:text-amber-400">O que pode acontecer</p>
-                        {d.riscos.length > 0 && (
-                          <ul className="space-y-0.5">
-                            {d.riscos.map((r, i) => (
-                              <li key={`r-${i}`} className="text-xs text-muted-foreground list-disc list-inside">Se não for cuidado: {r}</li>
-                            ))}
-                          </ul>
-                        )}
-                        {d.desconhecidos.length > 0 && (
-                          <ul className="space-y-0.5">
-                            {d.desconhecidos.map((u, i) => (
-                              <li key={`u-${i}`} className="text-xs text-muted-foreground list-disc list-inside">Ainda não sabemos: {u}</li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
+                    {d.riscos.length > 0 && (
+                      <Bloco titulo="Se não for cuidado" tom="alerta">
+                        <ul className="list-disc space-y-0.5 pl-4">
+                          {d.riscos.map((r, i) => <li key={`r-${i}`}>{r}</li>)}
+                        </ul>
+                      </Bloco>
                     )}
-                    <div className="flex flex-wrap gap-1.5">
-                      <Badge variant="outline" className="text-xs">Próximo passo: {TIPO_ACAO_LABEL[d.tipoAcao] ?? d.tipoAcao}</Badge>
-                      <Badge variant="outline" className="text-xs">{DIFICULDADE_LABEL[d.dificuldade] ?? d.dificuldade}</Badge>
+                    {d.desconhecidos.length > 0 && (
+                      <Bloco titulo="O que ainda precisa ser confirmado">
+                        <ul className="list-disc space-y-0.5 pl-4">
+                          {d.desconhecidos.map((u, i) => <li key={`u-${i}`}>{u}</li>)}
+                        </ul>
+                      </Bloco>
+                    )}
+                    <Bloco titulo="O que pode ser feito">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Badge variant="outline" className="text-xs">Próximo passo: {TIPO_ACAO_LABEL[d.tipoAcao] ?? d.tipoAcao}</Badge>
+                        <Badge variant="outline" className="text-xs">{DIFICULDADE_LABEL[d.dificuldade] ?? d.dificuldade}</Badge>
+                      </div>
+                    </Bloco>
+                    <div className="space-y-2 border-t pt-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <BarraIndice value={d.prioridade * 20} label="Importância" />
+                        <BarraIndice value={d.trustScore?.scoreAtual ?? 50} label="Nossa confiança" />
+                        <BarraIndice value={d.relevancia} label="Atenção" />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        A confiança mostra o quanto acreditamos nessa recomendação, com base no que você já nos contou.
+                      </p>
                     </div>
                   </CardContent>
                 </Card>

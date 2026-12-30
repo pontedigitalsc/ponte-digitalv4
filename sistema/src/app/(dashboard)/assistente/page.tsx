@@ -24,21 +24,48 @@ export default async function AssistentePage() {
   const empresa = await getEmpresaDoUsuario(usuario.id)
   // P111 — mesma regra do servidor: o benefício Founder vigente conta (antes, só o plano contratado)
   if (empresa && !temAcessoRecurso(planoEfetivo(empresa) as Plano, 'assistente_ia')) {
+    // P112 — o plano BÁSICO não é um "chat bloqueado": mostra o que já funciona
+    // na conta (só caminhos reais do produto) e onde o assistente entra depois.
+    const disponiveis = [
+      { href: '/conversa', titulo: 'Conversa guiada', texto: 'Continue contando como a empresa funciona. É daqui que a Ponte aprende.' },
+      { href: '/minha-empresa-hoje', titulo: 'Minha empresa', texto: 'O que a Ponte já entendeu sobre o seu negócio até agora.' },
+      { href: '/centro-decisao', titulo: 'O que merece atenção', texto: 'O que considero mais importante agora, e por quê.' },
+      { href: '/memoria', titulo: 'Memória da empresa', texto: 'Decisões, aprendizados e clarezas guardados ao longo do tempo.' },
+    ]
     return (
-      <div className="mx-auto max-w-xl space-y-4 animate-fade-in py-10">
-        <h2 className="text-xl font-semibold tracking-tight">Assistente</h2>
-        <div className="rounded-xl border bg-card p-6 space-y-3">
-          <p className="text-sm leading-relaxed">
+      <div className="mx-auto max-w-2xl space-y-8 animate-fade-in py-8">
+        <div className="space-y-2">
+          <h2 className="text-2xl font-semibold tracking-tight">Assistente</h2>
+          <p className="max-w-xl text-[15px] leading-relaxed text-muted-foreground">
             O assistente conversa com você usando o que a Ponte já sabe da sua empresa. Ele faz parte do
             programa Founder e ainda não está liberado na sua conta.
           </p>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Enquanto isso, a sua leitura continua na conversa guiada, que não depende do assistente.
+        </div>
+        <section aria-labelledby="ja-disponivel" className="space-y-3">
+          <h3 id="ja-disponivel" className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            O que você já pode usar agora
+          </h3>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {disponiveis.map((d) => (
+              <li key={d.href}>
+                <Link
+                  href={d.href}
+                  className="group block h-full rounded-xl border bg-card p-4 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <p className="text-[15px] font-semibold group-hover:text-primary">{d.titulo}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{d.texto}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <div className="flex flex-col gap-3 rounded-xl border border-dashed p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Com o assistente, você pergunta com as suas palavras e ele responde a partir do que a Ponte já registrou.
           </p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Link href="/conversa" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Continuar a conversa</Link>
-            <Link href="/tornar-se-fundador" className="rounded-lg border px-4 py-2 text-sm font-medium">Conhecer o programa Founder</Link>
-          </div>
+          <Link href="/tornar-se-fundador" className="shrink-0 rounded-lg border px-4 py-2 text-center text-sm font-medium hover:bg-accent">
+            Conhecer o programa Founder
+          </Link>
         </div>
       </div>
     )

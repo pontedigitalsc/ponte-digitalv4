@@ -66,7 +66,7 @@ export function RetornoCheckin() {
 
   return (
     <div className="rounded-xl border border-dashed border-primary/30 bg-card/50 p-5 space-y-4 animate-fade-in">
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Voltamos a nos falar</p>
+      <p className="text-xs font-semibold uppercase tracking-widest text-primary">Voltamos a nos falar</p>
       <p className="text-sm text-foreground leading-relaxed">
         Fazem alguns dias desde a nossa conversa. O que aconteceu depois dela?
       </p>
@@ -83,7 +83,7 @@ export function RetornoCheckin() {
             }`}
           >
             <span className="block font-medium">{o.rotulo}</span>
-            <span className="block text-[10px] opacity-70">{o.descricao}</span>
+            <span className="block text-xs opacity-70">{o.descricao}</span>
           </button>
         ))}
       </div>

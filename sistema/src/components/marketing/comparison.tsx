@@ -51,7 +51,7 @@ export function Comparison() {
       <div className="mt-8 grid gap-4 lg:grid-cols-[1fr_auto_1fr] lg:items-center">
         {/* Modelo tradicional */}
         <div className="rounded-2xl border border-night-700/50 bg-night-surf/50 px-6 py-7 backdrop-blur-sm">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">
             Modelo tradicional
           </p>
           <ul className="mt-4 space-y-2.5">
@@ -74,7 +74,7 @@ export function Comparison() {
 
         {/* Modelo Ponte */}
         <div className="rounded-2xl border border-night-green/40 bg-[radial-gradient(120%_100%_at_100%_0%,hsl(var(--l-green)/0.14),transparent_65%)] bg-night-800/80 px-6 py-7 backdrop-blur-sm">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">
             Modelo Ponte
           </p>
           <ul className="mt-4 space-y-2">
@@ -95,16 +95,16 @@ export function Comparison() {
 
       {/* Tabela por pares — a mudança de papel de cada ideia */}
       <div className="mt-12">
-        <p className="text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">
+        <p className="text-center text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">
           A mudança de papel — o que era guardar vira compreender
         </p>
 
         <div className="mx-auto mt-6 max-w-3xl overflow-hidden rounded-2xl border border-night-700/50 bg-night-850/60">
           <div className="grid grid-cols-2 gap-px bg-night-700/40">
-            <p className="bg-night-800/70 px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">
+            <p className="bg-night-800/70 px-4 py-2.5 text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">
               Sistema tradicional
             </p>
-            <p className="bg-night-800/70 px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">
+            <p className="bg-night-800/70 px-4 py-2.5 text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">
               Ponte
             </p>
           </div>

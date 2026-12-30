@@ -18,28 +18,28 @@ export function RitualDiario({ data }: { data: RitualDiarioData }) {
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">{data.focoDoDia.rotulo}</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">{data.focoDoDia.rotulo}</p>
         <p className="text-sm text-muted-foreground leading-relaxed">{data.focoDoDia.orientacao}</p>
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">Como sua empresa está</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">Como sua empresa está</p>
         <p className="text-sm text-muted-foreground leading-relaxed">{data.momento.postura}</p>
-        <p className="text-[10px] text-muted-foreground/60 italic">Baseado em: {data.momento.razao}.</p>
+        <p className="text-xs text-muted-foreground/60 italic">Baseado em: {data.momento.razao}.</p>
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">O que eu percebi</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">O que eu percebi</p>
         <p className="text-sm text-muted-foreground leading-relaxed">{data.percepcao.texto}</p>
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">Próximo melhor movimento</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">Próximo melhor movimento</p>
         <p className="text-sm text-muted-foreground leading-relaxed border-l-2 border-primary/20 pl-3">{data.proximoMovimento}</p>
       </div>
 
       <div className="rounded-lg bg-muted/50 p-4 space-y-1.5">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           Uma pergunta para levar com você
         </p>
         <p className="text-base font-medium leading-relaxed">{data.perguntaQueFica}</p>

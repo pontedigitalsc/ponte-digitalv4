@@ -313,7 +313,7 @@ const RITUAL_DIGESTAO = [
                 <AvatarPonte state="thinking" className="mx-auto" />
               </div>
               <p className="text-sm text-muted-foreground italic leading-relaxed">{reacao}</p>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground/60">
+              <p className="text-xs uppercase tracking-widest text-muted-foreground/60">
                 {RITUAL_DIGESTAO[reacaoSeq % RITUAL_DIGESTAO.length]}
               </p>
               <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
@@ -333,7 +333,7 @@ const RITUAL_DIGESTAO = [
           ) : perguntaAtual ? (
             <div className="space-y-3">
               {perguntaAtual.bloco && (
-                <p className="text-center text-[10px] font-semibold uppercase tracking-widest text-primary/70">
+                <p className="text-center text-xs font-semibold uppercase tracking-widest text-primary/70">
                   {BLOCO_LABEL[perguntaAtual.bloco] ?? ''}
                 </p>
               )}

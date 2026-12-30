@@ -32,7 +32,7 @@ export function ActionCard({ action }: { action: ExperienceAction }) {
           <div className="flex items-center gap-2">
             <p className="text-sm font-medium leading-snug">{action.titulo}</p>
             <span className={cn(
-              'shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded',
+              'shrink-0 text-xs font-medium px-1.5 py-0.5 rounded',
               action.prioridade === 'alta' && 'bg-destructive/10 text-destructive',
               action.prioridade === 'media' && 'bg-blue-100 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400',
               action.prioridade === 'baixa' && 'bg-muted text-muted-foreground',

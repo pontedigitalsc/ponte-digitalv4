@@ -37,7 +37,7 @@ export function RetratoEstrategicoCard({ retrato, revelar = false }: RetratoEstr
   return (
     <div className="space-y-5">
       <div className="text-center space-y-2 animate-fade-in">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">
           O que eu li sobre sua empresa
         </p>
         <h3 className="text-lg font-semibold tracking-tight">{retrato.titulo}</h3>
@@ -87,7 +87,7 @@ export function RetratoEstrategicoCard({ retrato, revelar = false }: RetratoEstr
         className={`rounded-xl border border-dashed border-primary/30 bg-card/50 p-5 space-y-2 ${revelar ? 'animate-slide-up' : 'animate-fade-in'}`}
         style={revelar ? { animationDelay: `${retrato.secoes.length * 380}ms`, animationFillMode: 'both' } : undefined}
       >
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary">
           Pergunta para nossa próxima conversa
         </p>
         <p className="text-sm text-foreground leading-relaxed italic">

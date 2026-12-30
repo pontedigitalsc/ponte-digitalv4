@@ -31,7 +31,7 @@ export function HeroSignals() {
               style={{ transform: `rotate(${s.rotate}deg)` }}
             >
               <p className="text-xs leading-relaxed text-night-text sm:text-sm">{s.texto}</p>
-              <p className="mt-1 text-[10px] uppercase tracking-wider text-night-text-dim">{s.nota}</p>
+              <p className="mt-1 text-[11.5px] uppercase tracking-wider text-night-text-dim">{s.nota}</p>
             </div>
           ))}
         </div>

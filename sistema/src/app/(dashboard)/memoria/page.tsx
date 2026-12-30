@@ -75,7 +75,7 @@ export default async function MemoriaEmpresaPage() {
   const primeirasSessoes = sessoes.slice(0, 12)
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8 animate-fade-in">
+    <div className="max-w-3xl mx-auto space-y-8 animate-fade-in">
       <div className="text-center space-y-4">
         <AvatarPonte state="success" size="lg" />
         <h1 className="text-2xl font-semibold tracking-tight">A memória da sua empresa</h1>
@@ -114,7 +114,7 @@ export default async function MemoriaEmpresaPage() {
                 <div key={a.id} className="rounded-xl border bg-card p-5 space-y-2">
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-sm font-medium leading-snug">{a.titulo}</p>
-                    <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       {STATUS_LABEL[a.status] ?? a.status}
                     </span>
                   </div>
@@ -194,7 +194,7 @@ export default async function MemoriaEmpresaPage() {
                 <div key={c.id} className="rounded-xl border bg-card p-4 space-y-1.5">
                   {meta?.descoberta && <p className="text-sm text-foreground leading-relaxed">{meta.descoberta}</p>}
                   {meta?.categoriaRotulo && (
-                    <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       {meta.categoriaRotulo}
                     </span>
                   )}
@@ -225,7 +225,7 @@ export default async function MemoriaEmpresaPage() {
             {outcomes.map((o) => (
               <div key={o.id} className="rounded-xl border bg-card p-4 space-y-1">
                 <p className="text-sm text-foreground leading-relaxed">{o.descricao}</p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{o.categoria}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{o.categoria}</p>
               </div>
             ))}
             {memorias.map((m) => (
@@ -249,7 +249,7 @@ export default async function MemoriaEmpresaPage() {
                   <span className={`h-2 w-2 rounded-full ${s.concluida ? 'bg-emerald-500' : 'bg-amber-400'}`} />
                   <p className="text-sm text-muted-foreground">Sessão de {formatarData(s.criadaEm)}</p>
                 </div>
-                <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   {s.concluida ? 'Concluída' : 'Em aberto'}
                 </span>
               </div>

@@ -71,13 +71,13 @@ export function Realities() {
 
       {/* exemplo didático da barbearia */}
       <div className="balloon mt-6 px-5 py-6 sm:px-7">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
           Um exemplo de pergunta — ilustrativo
         </p>
         <div className="mt-4 grid gap-3 md:grid-cols-[1.4fr_1fr_1fr] md:items-stretch">
           {EXEMPLO_BARBEARIA.map((e) => (
             <div key={e.tipo} className="rounded-xl border border-night-700/60 bg-night-850 px-4 py-4">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-azure">{e.tipo}</p>
+              <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-azure">{e.tipo}</p>
               <p className="mt-2 font-editorial text-lg font-light leading-snug text-night-text">{e.titulo}</p>
               <p className="mt-2 text-xs leading-relaxed text-night-text-soft">{e.texto}</p>
             </div>
@@ -91,7 +91,7 @@ export function Realities() {
 
       {/* como a Ponte pode investigar e organizar uma operação */}
       <div className="mt-6">
-        <p className="text-left text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+        <p className="text-left text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
           Como a Ponte pode investigar e organizar uma operação
         </p>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-night-text-soft">

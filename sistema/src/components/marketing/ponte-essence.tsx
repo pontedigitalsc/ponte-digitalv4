@@ -56,7 +56,7 @@ export function PonteEssence() {
         </ul>
 
         <div className="mt-6">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-teal">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-teal">
             O que ela procura conectar
           </p>
           <ul className="mt-3 flex flex-wrap gap-2" aria-hidden="true">
@@ -78,7 +78,7 @@ export function PonteEssence() {
       </div>
 
       <div className="balloon px-6 py-7">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
           O sentido da camada
         </p>
         <ol className="mt-4 space-y-0">

@@ -47,7 +47,7 @@ const PRIMARY_CTA =
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+    <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
       {children}
     </p>
   )
@@ -100,16 +100,31 @@ export default function LandingPage() {
               tudo isso. A Ponte conecta o que hoje está separado — e devolve
               contexto, em vez de mais telas.
             </p>
-            <p className="mx-auto mt-5 max-w-md font-editorial text-lg font-light italic leading-snug text-night-mist text-balance sm:text-xl">
-              Existe muita coisa acontecendo dentro de uma empresa.
-            </p>
-
             <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
               <Link href="/conversa" className={PRIMARY_CTA}>
                 Ter a primeira conversa
               </Link>
               <FounderCTA className="w-full sm:w-auto">Tornar-me Founder</FounderCTA>
             </div>
+
+            {/* P112 — o que acontece na primeira conversa, descrito a partir do fluxo real
+                (/conversa: perguntas por blocos → retrato → você diz se fez sentido).
+                Substitui a frase solta anterior, para a dobra não ficar mais longa. */}
+            <ol aria-label="Como é a primeira conversa" className="mx-auto mt-7 grid max-w-2xl gap-2 text-left sm:mt-8 sm:grid-cols-3 sm:gap-3">
+              {[
+                ['Você conta', 'Responde perguntas simples sobre onde a empresa está hoje e onde o peso está.'],
+                ['A Ponte devolve', 'Um primeiro retrato do que ela entendeu, com as suas palavras como base.'],
+                ['Você confirma', 'Diz se o retrato fez sentido. Tudo fica guardado para a próxima conversa.'],
+              ].map(([t, d], i) => (
+                <li key={t} className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
+                  <span aria-hidden className="font-editorial text-lg leading-none text-night-mist">{i + 1}</span>
+                  <span>
+                    <span className="block text-sm font-semibold text-night-text">{t}</span>
+                    <span className="mt-0.5 block text-[13px] leading-relaxed text-night-text-soft">{d}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
 
           {/* os fragmentos que já existem — sinais nomeados da vida real */}

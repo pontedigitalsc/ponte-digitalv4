@@ -55,7 +55,7 @@ export function PipelineColumn({
           />
           <span className="text-sm font-semibold">{config.label}</span>
           <span
-            className="flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold"
+            className="flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold"
             style={{ color: config.cor, backgroundColor: config.bg }}
           >
             {leads.length}

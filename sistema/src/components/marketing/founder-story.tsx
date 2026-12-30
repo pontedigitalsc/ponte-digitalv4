@@ -52,7 +52,7 @@ export function FounderStory() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mx-auto max-w-xl text-center">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
           A história da Ponte
         </p>
         <h2 className="mt-3 font-editorial text-3xl font-light leading-tight text-night-text text-balance sm:text-4xl">

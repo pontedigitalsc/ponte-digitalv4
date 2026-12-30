@@ -80,7 +80,7 @@ export function ComoEstaHoje() {
             className={`flex flex-col items-center gap-2 rounded-xl border-2 bg-background p-3 transition-all ${h.cor}`}
           >
             <span className="text-2xl">{h.emoji}</span>
-            <span className="text-[10px] font-medium text-muted-foreground">{h.rotulo}</span>
+            <span className="text-xs font-medium text-muted-foreground">{h.rotulo}</span>
           </button>
         ))}
       </div>

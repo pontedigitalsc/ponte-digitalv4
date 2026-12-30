@@ -66,7 +66,7 @@ export function LiveMap({ className }: { className?: string }) {
         {SINAIS.map((s, i) => (
           <span
             key={s.nome}
-            className="pill absolute px-2.5 py-1 text-[11px] font-medium leading-tight text-night-text sm:px-3 sm:text-xs"
+            className="pill absolute px-2.5 py-1 text-xs font-medium leading-tight text-night-text sm:px-3 sm:text-xs"
             style={{
               left: `${s.x}%`,
               top: `${s.y}%`,
@@ -94,15 +94,15 @@ export function LiveMap({ className }: { className?: string }) {
       </p>
       <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-4">
         <span aria-hidden="true" className="hidden text-lg text-night-teal/60 sm:inline">▶</span>
-        <p className="text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+        <p className="text-center text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
           informação isolada
         </p>
         <span aria-hidden="true" className="hidden text-lg text-night-teal/60 sm:inline">→</span>
-        <p className="text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-night-azure">
+        <p className="text-center text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-azure">
           conexão
         </p>
         <span aria-hidden="true" className="hidden text-lg text-night-teal/60 sm:inline">→</span>
-        <p className="text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-night-green-bright">
+        <p className="text-center text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-green-bright">
           clareza
         </p>
       </div>

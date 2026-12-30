@@ -47,7 +47,7 @@ export function CargaCognitiva() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mx-auto max-w-2xl text-center">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
           A carga invisível
         </p>
         <h2 className="mt-3 font-editorial text-3xl font-light leading-tight text-night-text text-balance sm:text-4xl">
@@ -64,7 +64,7 @@ export function CargaCognitiva() {
       <div className="mt-12 grid gap-5 lg:grid-cols-[1fr_auto_1fr] lg:items-center">
         {/* O modelo tradicional: carga que se multiplica */}
         <div className="rounded-3xl border border-night-700/50 bg-night-850/60 px-5 py-7 backdrop-blur-sm sm:px-6">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">
             O modelo tradicional
           </p>
           <p className="mt-1 font-editorial text-lg font-light italic text-night-text">
@@ -86,7 +86,7 @@ export function CargaCognitiva() {
 
         {/* A leitura da Ponte */}
         <div className="rounded-3xl border border-night-green/40 bg-[radial-gradient(120%_100%_at_100%_0%,hsl(var(--l-green)/0.12),transparent_65%)] bg-night-800/80 px-5 py-7 sm:px-6">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">
             A leitura da Ponte
           </p>
           <p className="mt-1 font-editorial text-lg font-light italic text-night-green-bright">

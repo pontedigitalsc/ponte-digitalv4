@@ -17,7 +17,7 @@ export function FragmentacaoMap() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="balloon px-5 py-7 sm:px-8">
-        <p className="text-center text-[10px] font-semibold uppercase tracking-[0.25em] text-night-azure">
+        <p className="text-center text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-azure">
           Em muitas empresas, é comum encontrar...
         </p>
 

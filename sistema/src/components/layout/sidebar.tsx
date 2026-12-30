@@ -99,6 +99,17 @@ interface SidebarProps {
   plataforma?: boolean
 }
 
+/** P112 — "Onde estou?": o cabeçalho usa a MESMA lista do menu (sem configuração duplicada). */
+export function localDaRota(pathname: string): { grupo: string; titulo: string } | null {
+  if (pathname === '/dashboard') return { grupo: 'Sua empresa', titulo: 'Início' }
+  for (const g of [...navItems, plataformaGroup]) {
+    for (const item of g.items) {
+      if (pathname === item.href || pathname.startsWith(item.href + '/')) return { grupo: g.group, titulo: item.label }
+    }
+  }
+  return null
+}
+
 export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onCloseMobile, nomeEmpresa = 'Ponte Digital', modulosLiberados, plataforma = false }: SidebarProps) {
   const pathname = usePathname()
 
@@ -116,7 +127,7 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
   return (
     <aside
       className={cn(
-        'flex flex-col border-r bg-card transition-all duration-300 ease-in-out',
+        'flex flex-col border-r border-[hsl(var(--nav-border))] bg-[hsl(var(--nav-bg))] text-[hsl(var(--nav-fg))] transition-all duration-300 ease-in-out', // P112 — moldura institucional
         // P110 — antes: 'hidden lg:flex' + 'fixed -translate-x-full' sem desfazer no desktop.
         // Resultado: menu 240px fora da tela no computador e invisível no celular.
         // Mobile: gaveta sobreposta, abre/fecha com translate
@@ -129,7 +140,7 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
     >
       {/* Logo */}
       <div className={cn(
-        'flex h-14 items-center border-b px-4',
+        'flex h-14 items-center border-b border-[hsl(var(--nav-border))] px-4',
         mostrarRotulos ? 'justify-between' : 'justify-center'
       )}>
         {mostrarRotulos ? (
@@ -137,7 +148,7 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary">
               <PonteSymbol variant="micro" surface="mono" className="h-[18px] w-auto text-primary-foreground" />
             </div>
-            <span className="text-sm font-semibold truncate">{nomeEmpresa}</span>
+            <span className="text-sm font-semibold truncate text-white">{nomeEmpresa}</span>
           </div>
         ) : (
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary">
@@ -147,19 +158,19 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
         {mostrarRotulos && onToggle && !mobileAberto && (
           <button
             onClick={onToggle}
-            className="rounded-md p-1 hover:bg-accent transition-colors"
+            className="rounded-md p-1.5 hover:bg-[hsl(var(--nav-hover))] transition-colors"
             aria-label="Recolher menu"
           >
-            <ChevronLeft className="h-4 w-4 text-muted-foreground" />
+            <ChevronLeft className="h-4 w-4 text-[hsl(var(--nav-muted))]" />
           </button>
         )}
         {mobileAberto && onCloseMobile && (
           <button
             onClick={onCloseMobile}
-            className="rounded-md p-1 hover:bg-accent transition-colors"
+            className="rounded-md p-1.5 hover:bg-[hsl(var(--nav-hover))] transition-colors"
             aria-label="Fechar menu"
           >
-            <ChevronLeft className="h-4 w-4 rotate-180 text-muted-foreground" />
+            <ChevronLeft className="h-4 w-4 rotate-180 text-[hsl(var(--nav-muted))]" />
           </button>
         )}
       </div>
@@ -169,7 +180,7 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
         {grupos.map((group) => (
           <div key={group.group}>
             {mostrarRotulos && (
-              <p className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+              <p className="mb-1.5 px-2 text-xs font-semibold uppercase tracking-[0.12em] text-[hsl(var(--nav-dim))]">
                 {group.group}
               </p>
             )}
@@ -179,13 +190,14 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
                 const active = pathname === item.href || pathname.startsWith(item.href + '/')
                 const liberado = isLiberado(item.href)
                 const classes = cn(
-                  'flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium transition-colors',
+                  'relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
                   !mostrarRotulos && 'justify-center px-0',
                   liberado
                     ? active
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-                    : 'text-muted-foreground/40 cursor-not-allowed'
+                      // P112 — ativo: fundo um tom acima + barra de acento (não um bloco azul saturado)
+                      ? 'bg-[hsl(var(--nav-active))] text-white before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-[hsl(var(--nav-accent))]'
+                      : 'text-[hsl(var(--nav-muted))] hover:bg-[hsl(var(--nav-hover))] hover:text-white'
+                    : 'text-[hsl(var(--nav-dim))] cursor-not-allowed'
                 )
                 return (
                   <li key={item.href}>
@@ -194,19 +206,20 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
                         href={item.href}
                         className={classes}
                         title={!mostrarRotulos ? item.label : undefined}
+                        aria-current={active ? 'page' : undefined}
                         onClick={mobileAberto ? onCloseMobile : undefined}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
                         {mostrarRotulos && <span>{item.label}</span>}
                       </Link>
                     ) : (
-                      <div className={classes} title="Fica disponível conforme você usa a Ponte">
+                      <div className={classes} title="Fica disponível conforme você usa a Ponte" aria-disabled="true">
                         <Icon className="h-4 w-4 shrink-0" />
                         {mostrarRotulos && (
                             <span className="flex items-center gap-1">
                             {item.label}
                             {/* P110 — "em breve" parecia funcionalidade inexistente; é liberação progressiva */}
-                            <span className="text-[10px] text-muted-foreground/50">com o uso</span>
+                            <span className="rounded-full border border-[hsl(var(--nav-border))] px-1.5 text-xs font-normal text-[hsl(var(--nav-dim))]">com o uso</span>
                           </span>
                         )}
                       </div>
@@ -221,11 +234,11 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
 
       {/* Fundador — aparece dentro da conta, não como venda externa (FASE 8) */}
       {mostrarRotulos && (
-        <div className="border-t px-2 py-3">
+        <div className="border-t border-[hsl(var(--nav-border))] px-2 py-3">
           <Link
             href="/fundador"
             onClick={mobileAberto ? onCloseMobile : undefined}
-            className="flex items-center gap-3 rounded-lg px-2 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors"
+            className="flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium text-[hsl(var(--nav-muted))] hover:text-white hover:bg-[hsl(var(--nav-hover))] transition-colors"
           >
             <svg className="h-3.5 w-3.5 shrink-0 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
@@ -235,10 +248,10 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
         </div>
       )}
       {!mostrarRotulos && (
-        <div className="border-t p-2">
+        <div className="border-t border-[hsl(var(--nav-border))] p-2">
           <Link
             href="/fundador"
-            className="flex items-center justify-center rounded-lg p-2 text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors"
+            className="flex items-center justify-center rounded-lg p-2 text-[hsl(var(--nav-muted))] hover:text-white hover:bg-[hsl(var(--nav-hover))] transition-colors"
             title="Fundador"
           >
             <svg className="h-4 w-4 shrink-0 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -250,13 +263,13 @@ export function Sidebar({ collapsed = false, onToggle, mobileAberto = false, onC
 
       {/* Collapse toggle (when collapsed) */}
       {!mostrarRotulos && onToggle && (
-        <div className="border-t p-2">
+        <div className="border-t border-[hsl(var(--nav-border))] p-2">
           <button
             onClick={onToggle}
-            className="flex w-full items-center justify-center rounded-lg p-2 hover:bg-accent transition-colors"
+            className="flex w-full items-center justify-center rounded-lg p-2 hover:bg-[hsl(var(--nav-hover))] transition-colors"
             aria-label="Expandir menu"
           >
-            <ChevronLeft className="h-4 w-4 rotate-180 text-muted-foreground" />
+            <ChevronLeft className="h-4 w-4 rotate-180 text-[hsl(var(--nav-muted))]" />
           </button>
         </div>
       )}

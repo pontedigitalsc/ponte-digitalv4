@@ -37,7 +37,7 @@ export function InsightCard({ insight }: { insight: Insight }) {
           <div className="flex items-center gap-2">
             <p className="text-sm font-medium leading-snug">{insight.mensagem}</p>
             <span className={cn(
-              'shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded',
+              'shrink-0 text-xs font-medium px-1.5 py-0.5 rounded',
               insight.prioridade === 'alta' && 'bg-destructive/10 text-destructive',
               insight.prioridade === 'media' && 'bg-blue-100 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400',
               insight.prioridade === 'baixa' && 'bg-muted text-muted-foreground',
@@ -46,7 +46,7 @@ export function InsightCard({ insight }: { insight: Insight }) {
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{insight.explicacao}</p>
-          <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground">
+          <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
             <span>{origemLabel}</span>
             <span>·</span>
             <span>{categoriaLabel}</span>

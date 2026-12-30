@@ -58,7 +58,7 @@ export function NewCategory() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mx-auto max-w-xl text-center">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
           Uma nova categoria
         </p>
         <h2 className="mt-3 font-editorial text-3xl font-light leading-tight text-night-text text-balance sm:text-4xl">
@@ -89,7 +89,7 @@ export function NewCategory() {
           {PILARES.map((p) => (
             <div key={p.nome} className="balloon px-4 py-4 text-center">
               <p className="font-editorial text-lg font-light text-night-text">{p.nome}</p>
-              <p className="mt-1 text-[11px] leading-snug text-night-text-dim">{p.sub}</p>
+              <p className="mt-1 text-xs leading-snug text-night-text-dim">{p.sub}</p>
             </div>
           ))}
         </div>
@@ -108,7 +108,7 @@ export function NewCategory() {
       <div className="mt-12 grid gap-4 sm:grid-cols-3">
         {CONCEITOS.map((c) => (
           <div key={c.nome} className="balloon balloon-lift px-5 py-6">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-teal">{c.nome}</p>
+            <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-teal">{c.nome}</p>
             <p className="mt-2 font-editorial text-lg font-light italic leading-snug text-night-text">
               {c.lead}
             </p>

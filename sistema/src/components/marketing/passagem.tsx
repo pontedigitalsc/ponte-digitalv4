@@ -15,7 +15,7 @@ export function Passagem() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mx-auto max-w-xl text-center">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-night-teal">
+        <p className="text-[11.5px] font-semibold uppercase tracking-[0.25em] text-night-teal">
           A travessia
         </p>
         <h2 className="mt-3 font-editorial text-3xl font-light leading-tight text-night-text text-balance sm:text-4xl">
@@ -26,7 +26,7 @@ export function Passagem() {
       <div className="mt-12 grid items-stretch gap-5 lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6">
         {/* ANTES — informação espalhada */}
         <div className="balloon px-6 py-7">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">Antes</p>
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-text-dim">Antes</p>
           <p className="mt-1 font-editorial text-lg font-light italic leading-snug text-night-text-dim">
             informações espalhadas
           </p>
@@ -54,7 +54,7 @@ export function Passagem() {
             className="h-16 w-px"
             style={{ background: 'linear-gradient(180deg, hsl(var(--l-teal)/0.5), hsl(var(--l-teal)/0.08))' }}
           />
-          <span className="rounded-full border border-night-green/40 bg-night-800 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">
+          <span className="rounded-full border border-night-green/40 bg-night-800 px-4 py-1.5 text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">
             conexão + contexto
           </span>
           <div className="flex items-center gap-2" aria-hidden="true">
@@ -65,7 +65,7 @@ export function Passagem() {
 
         {/* DEPOIS — visão mais clara */}
         <div className="rounded-[1.4rem] border border-night-green/40 bg-[radial-gradient(120%_100%_at_100%_0%,hsl(var(--l-green)/0.14),transparent_65%)] bg-night-800/80 px-6 py-7">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">Depois</p>
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.2em] text-night-green-bright">Depois</p>
           <p className="mt-1 font-editorial text-lg font-light italic leading-snug text-night-green-bright">
             visão mais clara
           </p>
