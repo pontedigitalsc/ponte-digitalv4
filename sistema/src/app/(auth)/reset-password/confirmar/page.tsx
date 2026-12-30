@@ -10,6 +10,7 @@ import { createSupabaseBrowserClient } from '@/lib/supabase-browser'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/form-elements'
+import { apagarMarcaRecuperacao, temMarcaRecuperacao } from '@/lib/cadastro-regras'
 
 const novaSenhaSchema = z.object({
   senha: z.string().min(6, 'Mínimo 6 caracteres'),
@@ -44,7 +45,8 @@ export default function ConfirmarResetPage() {
     // token_hash) e o navegador já chega com sessão: o evento é INITIAL_SESSION ou
     // SIGNED_IN, não PASSWORD_RECOVERY. Sem isto, toda recuperação caía em "link inválido".
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY' || ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session)) {
+      // P111.1 — sessão comum não basta: exige a marca criada pelo servidor ao validar o link
+      if (event === 'PASSWORD_RECOVERY' || ((event === 'INITIAL_SESSION' || event === 'SIGNED_IN') && session && temMarcaRecuperacao(document.cookie))) {
         setSessaoValida(true)
       }
     })
@@ -71,6 +73,7 @@ export default function ConfirmarResetPage() {
       return
     }
 
+    apagarMarcaRecuperacao() // P111.1 — marca de uso único
     setSucesso(true)
     setTimeout(() => router.push('/login'), 2000)
   }

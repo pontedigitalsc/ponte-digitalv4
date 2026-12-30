@@ -25,9 +25,9 @@ export default function LoginPage() {
 
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get('confirmacao')
-    if (c === 'confirmada') {
-      // P111 — e-mail confirmado num navegador diferente do cadastro
-      setServerError('Seu e-mail foi confirmado. Agora entre com seu e-mail e senha.')
+    if (c === 'outro-navegador') {
+      // P111.1 — não afirmamos "confirmado": sem o verificador do cadastro, isso não é comprovável aqui
+      setServerError('Este link foi aberto em um navegador diferente do usado no cadastro, então não conseguimos entrar automaticamente. Se a confirmação deu certo, entre com seu e-mail e senha; se o login disser que o e-mail ainda não foi confirmado, peça um novo link.')
       return
     }
     if (c === 'expirada' || c === 'invalida') {

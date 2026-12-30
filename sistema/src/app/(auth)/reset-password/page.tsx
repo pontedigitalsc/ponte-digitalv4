@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -17,9 +18,24 @@ const emailSchema = z.object({
 
 type EmailFormData = z.infer<typeof emailSchema>
 
+// P111.1 — useSearchParams exige Suspense numa página pré-renderizada
 export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <FormularioRecuperacao />
+    </Suspense>
+  )
+}
+
+function FormularioRecuperacao() {
   const [enviado, setEnviado] = useState(false)
   const [serverError, setServerError] = useState('')
+
+  // P111.1 — volta de um link de recuperação que não pôde ser concluído
+  const link = useSearchParams().get('link')
+  const avisoLink = link === 'outro-navegador'
+    ? 'Abra o link no mesmo navegador em que você pediu a recuperação, ou peça um novo link abaixo.'
+    : link === 'invalido' ? 'Este link de recuperação venceu ou já foi usado. Peça um novo link abaixo.' : ''
 
   const {
     register,
@@ -36,7 +52,9 @@ export default function ResetPasswordPage() {
     // redirectTo aponta para a página de definição de nova senha — é para
     // onde o Supabase leva o usuário depois que ele clica no link do e-mail
     const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
-      redirectTo: `${window.location.origin}/reset-password/confirmar`,
+      // P111.1 — passa por /auth/confirmar (servidor) nos dois modelos de e-mail: é lá
+      // que o link é validado e a marca de recuperação é criada
+      redirectTo: `${window.location.origin}/auth/confirmar?type=recovery`,
     })
 
     // Deliberadamente não diferenciamos "e-mail não existe" de "e-mail
@@ -95,9 +113,9 @@ export default function ResetPasswordPage() {
           )}
         </div>
 
-        {serverError && (
+        {(serverError || avisoLink) && (
           <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {serverError}
+            {serverError || avisoLink}
           </div>
         )}
 

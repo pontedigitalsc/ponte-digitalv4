@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabase'
-import { classificarRetornoConfirmacao, destinoAposConfirmacao } from '@/lib/cadastro-regras'
+import { classificarRetornoConfirmacao, destinoAposConfirmacao, destinoFalhaCode, COOKIE_RECUPERACAO, DURACAO_RECUPERACAO_S, type TipoConfirmacao } from '@/lib/cadastro-regras'
 import { createLogger } from '@/lib/logger'
 
 const log = createLogger('api', 'auth-confirmar')
@@ -16,7 +16,9 @@ export async function GET(request: NextRequest) {
   const url = request.nextUrl
   const retorno = classificarRetornoConfirmacao(url.searchParams)
   if (retorno.acao === 'erro') {
-    return NextResponse.redirect(new URL(`/login?confirmacao=${retorno.motivo}`, url))
+    // P111.1 — falha num link de recuperação volta para a tela de recuperação
+    const destino = url.searchParams.get('type') === 'recovery' ? '/reset-password?link=invalido' : `/login?confirmacao=${retorno.motivo}`
+    return NextResponse.redirect(new URL(destino, url))
   }
   const supabase = await createSupabaseServerClient()
 
@@ -26,16 +28,27 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(retorno.code)
     if (error) {
       log.warn('Code de confirmação sem sessão', { details: { tipo: retorno.tipo, codigo: error.code ?? error.status } })
-      return NextResponse.redirect(new URL('/login?confirmacao=confirmada', url))
+      return NextResponse.redirect(new URL(destinoFalhaCode(error, retorno.tipo), url))
     }
-    return NextResponse.redirect(new URL(destinoAposConfirmacao(retorno.tipo, url.searchParams.get('next')), url))
+    return redirecionarAposConfirmacao(retorno.tipo, url)
   }
 
   const { error } = await supabase.auth.verifyOtp({ type: retorno.tipo, token_hash: retorno.tokenHash })
   if (error) {
     // sem o token nos logs
     log.warn('Link de confirmação recusado', { details: { tipo: retorno.tipo, codigo: error.code ?? error.status } })
-    return NextResponse.redirect(new URL('/login?confirmacao=expirada', url))
+    return NextResponse.redirect(new URL(retorno.tipo === 'recovery' ? '/reset-password?link=invalido' : '/login?confirmacao=expirada', url))
   }
-  return NextResponse.redirect(new URL(destinoAposConfirmacao(retorno.tipo, url.searchParams.get('next')), url))
+  return redirecionarAposConfirmacao(retorno.tipo, url)
+}
+
+/** P111.1 — destino validado (sem open redirect) e, só na recuperação, a marca de 15 min. */
+function redirecionarAposConfirmacao(tipo: TipoConfirmacao, url: URL) {
+  const resposta = NextResponse.redirect(new URL(destinoAposConfirmacao(tipo, url.searchParams.get('next')), url))
+  if (tipo === 'recovery') {
+    resposta.cookies.set(COOKIE_RECUPERACAO, '1', {
+      path: '/reset-password', maxAge: DURACAO_RECUPERACAO_S, sameSite: 'lax', secure: url.protocol === 'https:',
+    })
+  }
+  return resposta
 }
